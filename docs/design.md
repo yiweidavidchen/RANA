@@ -1,14 +1,16 @@
 # RANA design and implementation status
 
-This document describes `0.1.0.dev0` at M4.6. The active CLI and its tests,
+This document describes the active `0.1.0.dev0` pipeline after M6 and the
+minimal M7 production implementation. pAzF and pBpA are supported by the
+production pipeline. The active CLI and its tests,
 rather than historical design sketches, define current behavior. RANA screens
-fixed-structure **geometric accommodation** of pAzF; it has not demonstrated
+fixed-structure **geometric accommodation**; it has not demonstrated
 predictive validity for incorporation, expression, retained function, stability,
 or labeling efficiency.
 
 ## Implemented pipeline
 
-`rana rank` calls `build_ranked_pazf_table` in
+For pAzF, `rana rank` retains `build_ranked_pazf_table` in
 [`site_features.py`](../ncaa_site_rec/features/site_features.py):
 
 ```text
@@ -20,7 +22,9 @@ PDB first model, standard amino acids, all supplied protein chains
     -> residue-ordered CSV and JSON run metadata
 ```
 
-There is no composite score, functional exclusion gate, structural veto, or
+The pBpA branch uses `build_ranked_table`, the shared structural-feature builder,
+`scan_sites` and `rank_sites`. Its fixed library and optional classification are
+described below. There is no composite score, functional exclusion gate, structural veto, or
 objective-specific scoring in this path. Rows are sorted in ascending order by
 chain ID, residue number, and insertion code, matching `build_pazf_feature_table`.
 The CSV is not sorted by a single overall recommendation rank.
@@ -28,9 +32,11 @@ The CSV is not sorted by a single overall recommendation rank.
 ### Inputs and structure handling
 
 - Required CLI arguments: `--pdb`, `--ncaa`, and `--output`.
-- Supported ncAA aliases: `pazf`, `azf`, and `4ii` (case insensitive).
-- Defaults: chain `A`, seed `42`, low-clash threshold `10.0`, favorable fraction
-  `0.5`. No catalytic or binding-site annotation is required.
+- Supported aliases: `pazf`/`azf`/`4ii` and `pbpa`/`bpa`/`pbf` (case insensitive).
+- Defaults: chain `A`, seed `42`; pAzF retains cutoff `10.0` and favorable fraction
+  `0.5`. pBpA defaults to coarse and has neither classification parameter implicitly
+  configured. Its deterministic CCD geometry does not consume the supplied seed.
+  No catalytic or binding-site annotation is required.
 - `--functional-residues A:11,A:20,A:10B` optionally supplies chain-qualified
   residue numbers with insertion codes. In `rank`, these must occur in the
   selected chain and have C-alpha coordinates; other-chain annotations are
@@ -90,17 +96,12 @@ N/C/O/OXT, and includes other retained protein residues across chains.
 Hydrogen and deuterium are removed from the steric environment. pAzF scoring
 uses side-chain heavy atoms. The radius lookup supports C/N/O/S with radii
 1.70/1.55/1.52/1.80 Å. Unsupported environment elements can cause site failures.
-CB-to-target-N/C contacts are excluded from the overlap penalty for the
-blank-insertion-code sites in the public examples. A confirmed omission in
-`score_pazf_site` leaves `insertion_code` out of the call to
-`exclude_bonded_neighbor_overlaps`, so the helper uses its blank-code default.
-For nonblank insertion codes, target CB-to-N/C penalties can remain, while
-contacts to a different blank-code residue with the same chain and residue
-number can be incorrectly excluded. This can alter clash scores, steric and
-rotamer-robustness rankings, and geometric tiers. Both public examples have
-blank insertion codes and do not test this case. A fix and focused regression
-test belong to separate maintainer-authorized work; M4.6 documents the omission
-without changing scientific code.
+CB-to-target-N/C contacts are excluded from the overlap penalty using chain,
+residue number and insertion code. M6 repaired the earlier omission of
+`insertion_code` in the call from `score_pazf_site` to
+`exclude_bonded_neighbor_overlaps`; the fix and identity-collision regressions
+are current behavior. See the [repair evidence](m6_insertion_code_validation.md).
+The M4.6 description of this defect as unresolved is historical.
 
 ```text
 overlap(i,j) = max(0, radius(i) + radius(j) - distance(i,j))
@@ -139,7 +140,8 @@ The `.metadata.json` sidecar records input/output SHA-256 hashes, parameters
 (including optional functional IDs), observed rotamer counts, status/tier
 counts, and available Git revision and tracked-change status. Git lookup uses
 the working directory; run from the repository root. The sidecar does not
-record dependency versions, timestamps, or all hard-coded scientific constants.
+record timestamps or every scientific constant. Schema 1.1 adds dependency and
+source versions, normalized identity, template and sampling-policy provenance.
 See [reproducible examples](examples.md) for a separate environment record.
 
 After producing artifacts, `rank` exits 1 if no site was scored; it exits 0
@@ -170,13 +172,128 @@ The pAzF YAML contains pending identity/geometry fields and is not loaded by
 the active conformer generator. It is not a runtime parameter file.
 Presence of these modules does not mean these features are implemented.
 
+## M7 production policy: pBpA
+
+The second supported ncAA is p-benzoyl-L-phenylalanine (pBpA/Bpa), CCD PBF. The
+[official CCD](https://files.rcsb.org/ligands/view/PBF.cif) defines a neutral
+free-amino-acid template with CA stereochemistry S and InChIKey
+`TVIDEEHSOPHZBR-AWEZNQCLSA-N`. `chemistry.py` loads the pinned official CIF
+from package resources and verifies its hash and identity. Atom IDs survive
+sanitization; each molecule resolves its own name-to-index mapping. No runtime
+network or probe output is used. `pbpa.py` caches the fixed geometry sets across
+sites. The earlier exploratory probe built the atom/bond
+graph while retaining CCD atom IDs. Independent reordering of either comparator
+input preserves the fixed-anchor symmetry metric. The subsequent finite probe
+enumerated 1,536 states and checked six structurally preselected 1L63 sites. This is
+limited software/geometry feasibility evidence, not a conformational library,
+energy validation or experimental performance result. The probe is outside
+production modules and the formal test suite.
+
+Active named torsions (ordered A-B-C-D, signed around B to C) are:
+
+- chi1: N-CA-CB-CG; chi2: CA-CB-CG-CD1.
+- tau1: CE1-CZ-CN1-ON2; tau2: ON2-CN1-CT-CI1.
+
+Named angles have a 360-degree period. The proximal-ring symmetry can couple
+chi2 and tau1; a 180-degree tau1 change alone is not a geometric duplicate.
+Deduplication compares sidechain-heavy coordinates under chirality-aware
+graph automorphisms that fix backbone anchors, without a separate rigid-body
+alignment of each conformer. Free-template N/CA/C/O/OXT and terminal hydrogens
+are not additional protein sidechain scoring atoms. Protein placement uses
+target N/CA/C and a constructed CB with template bond length/angles and chirality;
+template terminal contacts do not determine sidechain validity. Gly/Pro retain
+backbone caution flags, not functional safety judgments. Missing or degenerate
+backbones retain diagnostic rows.
+
+Policy `pbpa-fixed-grid-v1` uses chi1 = {-60, 60, 180}, chi2 = {-90, 0, 90, 180},
+and each tau = {-135, -45, 45, 135} degrees: 192 raw combinations. A nested
+comparison adds chi2 = {-135, -45, 45, 135} and each tau = {-180, -90, 0, 90},
+giving 1,536 raw combinations. These are raw counts before internal
+filtering and symmetry deduplication, not counts of accepted unique states.
+The installed generator enumerates either grid. The coarse grid
+spans both signs and half-turn sectors without imposing coplanarity on both
+aryl-carbonyl bonds; the refinement explicitly checks planar and perpendicular
+settings. No energetic preference or population is assigned to these states.
+Refinement retains coarse representatives first and appends new unique
+states in a stable order, preserving an actually nested coordinate set.
+
+All nine combinations of internal ratio {0.55, 0.60, 0.65} and deduplication
+tolerance {0.02, 0.05, 0.10 A} produced identical state classifications and
+representative mappings: 192/0/144/48 coarse and 1,536/0/1,152/384 fine
+(raw/internal-rejected/duplicate/retained). The coarse coordinate set is an
+exact unchanged prefix of the fine set. The minimum internal ratio was 0.766962
+for CE2-CI1 (2.607672 A, graph distance 4). Internal screening uses RDKit
+PeriodicTable.GetRvdw-derived fixed values: C/N/O/S = 1.70/1.60/1.55/1.80 A, whereas production
+RANA overlap scoring uses 1.70/1.55/1.52/1.80 A. These are separate recorded
+policies, not interchangeable radius tables. The adopted first-version values
+are 0.60 and 0.05 A; they are not claimed optimal or experimentally calibrated.
+No broader parameter search was performed.
+
+Before pBpA scoring, WT RSA strata and packing extrema selected A:Y161, Y25,
+M1, Y24, K162 and Q122 from fixed-hash 1L63. All 384 retained fine states at
+each site preserved target N/CA/C, S chirality, template CA-CB length/angles,
+and requested chi1/chi2. Proper rotation/translation preserved placement and
+overlap scores numerically. Only 15 sidechain-heavy atoms were added for
+scoring; target backbone contacts were handled by the existing full-identity
+CB-N/C exclusion boundary. No cutoff, fraction, ranks or tiers were produced.
+Five site minima decreased with refinement; one was unchanged. Chi1 was not
+refined, so neither this result nor the unchanged internal-filter sensitivity
+establishes conformational convergence, coverage or energetic plausibility.
+
+Before protein scoring, the cached ordered unique set is fixed; raw, rejected,
+duplicate and retained candidates are recorded separately in metadata. Internal
+sidechain-heavy pairs with graph distance >2 are rejected strictly below 0.60.
+Fixed-anchor symmetry deduplication retains the first representative within
+0.05 A. There is no runtime arbitrary-grid or algorithm configuration. Environment-clashing
+states remain in the denominator. Scoring failures are distinct from internal
+invalidity and must not silently reduce the denominator; an incomplete site
+must not acquire an ordinary fraction/rank/tier. Increasing the sample set can
+lower the minimum score even without adequate conformational coverage.
+
+pBpA does not inherit pAzF's 10 A^2 / 0.5 policy implicitly. Without an explicit
+cutoff, low-clash fraction and its rank are undefined; no automatic tiers are
+assigned. Complete sites still receive minimum/mean/median, steric rank and RSA
+rank. A cutoff alone enables fraction and its independent rank; tiers require
+both cutoff and favorable fraction. A favorable fraction alone is rejected.
+Scored but unclassified rows use `candidate_tier=not_classified` and
+`classification_status=not_configured`; failed/skipped rows retain
+`not_evaluated` and `not_scored`. Partial scoring reports expected/actual counts
+and conformer failure IDs, with no successful-subset aggregates or normal ranks.
+`best_conformer_id`, chi1/chi2 and tau1/tau2 track the first minimum in stable
+library order. Schema 1.1 records raw input and canonical ncAA, source hashes,
+template mapping, policy, raw-state dispositions and ordered conformer angles.
+Cross-ncAA raw scores, fractions and tiers are not calibrated comparisons.
+
+Preserve pAzF's existing 12 states, order, denominator, seed behavior, numerical
+scores, diagnostics, residue identities, structural features, ranks, tiers and
+compatibility interfaces, including the M6 insertion-code fix. pBpA filtering
+or deduplication must not be applied retrospectively to pAzF. Provenance/schema
+extensions may identify ncAA, template, sampling policy, dependency versions
+and thresholds without changing legacy numerical semantics. Historical frozen
+evidence remains read-only; new regression outputs require separate locations.
+The minimal chemistry/sampling module and compatible scan/feature/ranking/CLI
+integration are implemented. The legacy pAzF generator and scorer are unchanged.
+The 1L63 full-chain coarse/fine application and 7RSA coarse smoke test are complete;
+see the [finite case and reproduction](computational_cases/pbpa/README.md). A literature
+pilot is conditional and is not required to complete M7. Earlier probe records
+describe feasibility-stage execution, not additional production applications.
+Exploratory probe scripts remain local review material, not runtime or case
+reproduction dependencies. The packaged CCD attribution is in
+[PBF_NOTICE.md](../ncaa_site_rec/data/ncaa/PBF_NOTICE.md).
+
 ## Future research and release decisions
 
 - M1–M4.5 cover the initial pipeline and computational smoke validation.
-- M4.6 is documentation and reproducibility cleanup, with no scoring changes.
-- M5 is a literature-grounded retrospective benchmark: experimentally tested
-  sites, baseline comparisons, evaluation metrics, and uncertainty analysis.
-  It remains unimplemented; see [validation plan](validation.md).
+- M4.6 was documentation and reproducibility cleanup, with no scoring changes.
+- M5 delivered small literature retrospective pilots and exploratory baseline
+  comparisons, not independent predictive validation; see the
+  [reading guide](benchmarks/reading_guide.md).
+- M6 completed residue-identity repair, pinned 2FG8 preparation/reproduction,
+  T4L reference sensitivity and a BglB computational case; see the
+  [M6 summary](m6_summary.md). Historical plans do not supersede these results.
+- M7 has minimal pBpA production support, a versioned geometric policy, the
+  1L63 coarse/fine case and 7RSA coarse smoke run, ready for closeout review.
+  No experimental validation or conformational completeness is claimed.
 - Later work may address functional/disulfide constraints, reactive-handle
   accessibility, additional ncAAs, energetic/ensemble methods, experimental
   validation, and potentially ML. These are research directions, not release
@@ -184,9 +301,9 @@ Presence of these modules does not mean these features are implemented.
 
 The former instruction to tag `v0.1.0` after a T4L scan, functional gates, and
 literature overlay was an outdated proposal. The version remains
-`0.1.0.dev0`. M4.6 completion means documentation agrees with code, examples
-and automated checks have been run with their environment and limitations
-recorded, and unresolved issues are disclosed. It does not authorize a release
+`0.1.0.dev0`. The historical M4.6 completion criteria required documentation to
+agree with code, recorded example/check results and their limits, and disclosure
+of unresolved issues. Completion does not authorize a release
 tag or establish experimental predictive validity. A stable release's scope,
 evidence requirements, and packaging checks require a separate maintainer
 decision.

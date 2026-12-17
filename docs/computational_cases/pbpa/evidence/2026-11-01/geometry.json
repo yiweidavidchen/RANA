@@ -1,0 +1,133 @@
+{
+  "pdb_sha256": "dbc42255d5f5670725b4f93c00bc58b9996d32437172949081aa0a493caf0825",
+  "selection": "two positions from the pre-score six-site cohort, contrasting exposure/packing",
+  "matplotlib": "3.11.2",
+  "renderer_sha256": "7e7cd4ef744aafd2125039db78f7827b58d83eba76b5cecbb47ca1c659070326",
+  "figure_sha256": "807006477bd605119b1099d3a0d8b7936d5ae5663d3e8438aacdb86e4e9885dd",
+  "views": [
+    {
+      "site": "A:25",
+      "resolution": "coarse",
+      "conformer_id": "G0076",
+      "minimum_overlap_A2": 5.4661317535732366,
+      "angles_deg": {
+        "chi1": -60,
+        "chi2": -90,
+        "tau1": -135,
+        "tau2": -45
+      },
+      "displayed_environment_atoms": 31,
+      "complete_environment_atoms": 1283,
+      "shown_overlap_contacts": [
+        {
+          "sidechain_atom": "ON2",
+          "environment_atom": "A:37:O",
+          "distance_A": 1.1848437771515823,
+          "overlap_A": 1.8551562228484177
+        },
+        {
+          "sidechain_atom": "ON2",
+          "environment_atom": "A:37:C",
+          "distance_A": 2.3119611848953467,
+          "overlap_A": 0.908038815104653
+        },
+        {
+          "sidechain_atom": "CN1",
+          "environment_atom": "A:37:O",
+          "distance_A": 2.3258035377189685,
+          "overlap_A": 0.8941964622810312
+        }
+      ]
+    },
+    {
+      "site": "A:25",
+      "resolution": "fine",
+      "conformer_id": "G0145",
+      "minimum_overlap_A2": 2.697614456257686,
+      "angles_deg": {
+        "chi1": -60,
+        "chi2": -45,
+        "tau1": -90,
+        "tau2": -180
+      },
+      "displayed_environment_atoms": 31,
+      "complete_environment_atoms": 1283,
+      "shown_overlap_contacts": [
+        {
+          "sidechain_atom": "CT",
+          "environment_atom": "A:37:O",
+          "distance_A": 2.2252444405790484,
+          "overlap_A": 0.9947555594209514
+        },
+        {
+          "sidechain_atom": "CN1",
+          "environment_atom": "A:37:O",
+          "distance_A": 2.3272879954191623,
+          "overlap_A": 0.8927120045808374
+        },
+        {
+          "sidechain_atom": "CI2",
+          "environment_atom": "A:37:O",
+          "distance_A": 2.5769568751741714,
+          "overlap_A": 0.6430431248258284
+        }
+      ]
+    },
+    {
+      "site": "A:162",
+      "resolution": "coarse",
+      "conformer_id": "G1098",
+      "minimum_overlap_A2": 0.24870196647756465,
+      "angles_deg": {
+        "chi1": 180,
+        "chi2": -90,
+        "tau1": -135,
+        "tau2": -135
+      },
+      "displayed_environment_atoms": 9,
+      "complete_environment_atoms": 1286,
+      "shown_overlap_contacts": [
+        {
+          "sidechain_atom": "CG",
+          "environment_atom": "A:162:C",
+          "distance_A": 2.9624934252627506,
+          "overlap_A": 0.4375065747372493
+        },
+        {
+          "sidechain_atom": "CD1",
+          "environment_atom": "A:162:C",
+          "distance_A": 3.16064678080451,
+          "overlap_A": 0.23935321919549013
+        }
+      ]
+    },
+    {
+      "site": "A:162",
+      "resolution": "fine",
+      "conformer_id": "G1025",
+      "minimum_overlap_A2": 0.19450925554582948,
+      "angles_deg": {
+        "chi1": 180,
+        "chi2": -135,
+        "tau1": -180,
+        "tau2": -180
+      },
+      "displayed_environment_atoms": 9,
+      "complete_environment_atoms": 1286,
+      "shown_overlap_contacts": [
+        {
+          "sidechain_atom": "CG",
+          "environment_atom": "A:162:C",
+          "distance_A": 2.9624934252627506,
+          "overlap_A": 0.4375065747372493
+        },
+        {
+          "sidechain_atom": "CD2",
+          "environment_atom": "A:162:C",
+          "distance_A": 3.3443470341535226,
+          "overlap_A": 0.055652965846477276
+        }
+      ]
+    }
+  ]
+}

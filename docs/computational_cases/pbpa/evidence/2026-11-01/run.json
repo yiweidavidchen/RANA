@@ -1,0 +1,215 @@
+{
+  "status": "completed",
+  "started_utc": "2026-11-01T10:30:41.792279+00:00",
+  "base_git_commit": "d546d5be5e2fd0c285ab16669d94b20e6e0d8acb",
+  "active_source_text_sha256": {
+    "__init__.py": "a9b84c8789a0d893280857e52b0211bc0a54eb7451f00c6f62ad4e4ffffcb202",
+    "cli.py": "e85b49aece4020327e2e18d2196720bb813551d5ff5c974c86cdafec33982fc8",
+    "features/chemistry.py": "c9fd3e00a55f89543d91a76d49469a970d171c89bd5ba99d195965e791e0caf8",
+    "features/pbpa.py": "806877ac86f25937858cd68c9d7d7365ec7817e6396cb789ceacc7b7d50b5858",
+    "features/pazf.py": "b8d712ebd9938472b22459fd076c2d026f3ca483f184bc3a5672588d654dfef3",
+    "features/geometry.py": "b97962bb8da4e63c8ff94a1b2a3f85af1aabf5c8b84bcee126c8e1b92d4f5e47",
+    "features/structural.py": "62ac2d8f3970328d1be8f7ed5c8bbd66f8c7ec15470f773d9d835d9487a795e8",
+    "features/asa_reference.py": "c6295698058d4577470262c36a3a78844a33ebcbd3f76a3ce1e86cecd084a48b",
+    "features/site_scan.py": "de50960bd4150817e79104f10dab1da6fb8b993139c221e2ff8fa192ad62b04c",
+    "features/site_features.py": "74f39bba128107aa8bac7cf58565c2eba39ff24a71fd438e16b488d672acaa08",
+    "features/site_ranking.py": "16a3211647f200fcfb5313ed426512a1166c12ff50462a3604546cf227a4d94a",
+    "io/structure.py": "7533c15b1bf3953731306b9a316d9bc1d12d7fe8d9ad1c19a9261002bbb11913",
+    "io/run_metadata.py": "e2b864bce6547a93e17dc3267f7caf8b60d86c6d9a935c7bd61cd2da57061983"
+  },
+  "runner_sha256": "e133ddc40749caf83d1936096fb2e952e8fd1e575253679b42e38050f78f81bc",
+  "package_version": "__version__ = \"0.1.0.dev0\"",
+  "versions": {
+    "python": "3.13.12",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "biopython": "1.88",
+    "rdkit": "2026.9.1"
+  },
+  "inputs": {
+    "1L63": {
+      "url": "https://files.rcsb.org/download/1L63.pdb",
+      "sha256": "dbc42255d5f5670725b4f93c00bc58b9996d32437172949081aa0a493caf0825"
+    },
+    "7RSA": {
+      "url": "https://files.rcsb.org/download/7RSA.pdb",
+      "sha256": "d8d8a22d3260fb1c72a805d9f8a6affcc496ec65c8aadcb4d7ea8dccf6c63b5f"
+    }
+  },
+  "template_sha256": "e24ce736f55499833298c0afb54b91ce0f583f48f6e335892cb6b047cb8d931b",
+  "jobs": {
+    "1l63_coarse": {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "ncaa_site_rec.cli",
+        "rank",
+        "--pdb",
+        "data\\raw\\1L63.pdb",
+        "--chain",
+        "A",
+        "--ncaa",
+        "pbpa",
+        "--sampling",
+        "coarse",
+        "--output",
+        "data\\processed\\m7_pbpa_case_2026-11-01\\1l63_coarse.csv"
+      ],
+      "returncode": 0,
+      "seconds": 31.73461879999377,
+      "rows": 162,
+      "status_counts": {
+        "scored": 162
+      },
+      "diagnostic_counts": {
+        "": 162
+      },
+      "actual_scored_conformer_counts": [
+        48
+      ],
+      "sampling": {
+        "policy_version": "pbpa-fixed-grid-v1",
+        "resolution": "coarse",
+        "raw": 192,
+        "internal_rejected": 0,
+        "duplicates": 144,
+        "retained": 48,
+        "coordinate_sha256": "20b3e769b9d778c2335cc4e70cee350e71706549031466e5ef5f1a95117159eb"
+      },
+      "csv_sha256": "539fa078bf22a5b4c313dec93900ab569958a4fb3aeebd808fa4ab7eedfa1395",
+      "metadata_sha256": "20f4280d4cd376c4d748e93e6eee479714b556e1b2d2a55323f1771cdaba298b",
+      "output_csv": "1l63_coarse.csv",
+      "metadata": "1l63_coarse.metadata.json"
+    },
+    "1l63_fine": {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "ncaa_site_rec.cli",
+        "rank",
+        "--pdb",
+        "data\\raw\\1L63.pdb",
+        "--chain",
+        "A",
+        "--ncaa",
+        "pbpa",
+        "--sampling",
+        "fine",
+        "--output",
+        "data\\processed\\m7_pbpa_case_2026-11-01\\1l63_fine.csv"
+      ],
+      "returncode": 0,
+      "seconds": 251.23116359999403,
+      "rows": 162,
+      "status_counts": {
+        "scored": 162
+      },
+      "diagnostic_counts": {
+        "": 162
+      },
+      "actual_scored_conformer_counts": [
+        384
+      ],
+      "sampling": {
+        "policy_version": "pbpa-fixed-grid-v1",
+        "resolution": "fine",
+        "raw": 1536,
+        "internal_rejected": 0,
+        "duplicates": 1152,
+        "retained": 384,
+        "coordinate_sha256": "bd6fe52d8c769ecf63f567acda1df94018fd51933a9825b682bd45c9e5a8599e"
+      },
+      "csv_sha256": "301175e5a6c74be5f402df14c23380e82006fc12c96a6348a61046dbcef2cb2f",
+      "metadata_sha256": "14040b39ce2db5c46b6f826c9d33ce4955a2f808294c4faf3ad9810a6fe99fe7",
+      "output_csv": "1l63_fine.csv",
+      "metadata": "1l63_fine.metadata.json"
+    },
+    "7rsa_coarse": {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "ncaa_site_rec.cli",
+        "rank",
+        "--pdb",
+        "data\\raw\\7RSA.pdb",
+        "--chain",
+        "A",
+        "--ncaa",
+        "pbpa",
+        "--sampling",
+        "coarse",
+        "--output",
+        "data\\processed\\m7_pbpa_case_2026-11-01\\7rsa_coarse.csv"
+      ],
+      "returncode": 0,
+      "seconds": 19.17742000002181,
+      "rows": 124,
+      "status_counts": {
+        "scored": 124
+      },
+      "diagnostic_counts": {
+        "": 124
+      },
+      "actual_scored_conformer_counts": [
+        48
+      ],
+      "sampling": {
+        "policy_version": "pbpa-fixed-grid-v1",
+        "resolution": "coarse",
+        "raw": 192,
+        "internal_rejected": 0,
+        "duplicates": 144,
+        "retained": 48,
+        "coordinate_sha256": "20b3e769b9d778c2335cc4e70cee350e71706549031466e5ef5f1a95117159eb"
+      },
+      "csv_sha256": "d590e7972b5cdb8534f3039487df0cfb0288430518fe8324e64d527f547517b2",
+      "metadata_sha256": "910e3619d49f8f7b6e70c2811fbef0819cdf7e12185aa6f55bbc6a6c0f5a887e",
+      "output_csv": "7rsa_coarse.csv",
+      "metadata": "7rsa_coarse.metadata.json"
+    }
+  },
+  "classification_parameters": "unset",
+  "note": "Uncommitted implementation: executed source content, not the base Git commit, identifies the run. Prose is not an execution guard.",
+  "completed_utc": "2026-11-01T10:35:44.178393+00:00",
+  "comparison": {
+    "common_complete_sites": 162,
+    "paired_sites": 162,
+    "minimum_tolerance_A2": 1e-10,
+    "minimum_bound_violations": [],
+    "minimum_decreased_beyond_tolerance": 135,
+    "minimum_unchanged_within_tolerance": 27,
+    "largest_minimum_decrease_A2": 33.22776758314885,
+    "median_minimum_change_A2": -0.24509338332113317,
+    "steric_rank_changed_sites": 149,
+    "steric_score_spearman_average_ties": 0.9876707862837496,
+    "inclusive_top10": {
+      "coarse_count": 10,
+      "fine_count": 10,
+      "shared_count": 9,
+      "coarse_only": [
+        [
+          "A",
+          21,
+          "",
+          "THR"
+        ]
+      ],
+      "fine_only": [
+        [
+          "A",
+          86,
+          "",
+          "PRO"
+        ]
+      ]
+    }
+  },
+  "derived_output_sha256": {
+    "comparison.json": "aec8eaf5bafcc8076ea2ddf5a01ff26c5b10c7259ed9cd030f444743b9ba63f7",
+    "site_comparison.csv": "41d6290734222cdce6ea27d13ba14a14bc43f4ed87333d8b70809bfbda90c85b",
+    "inclusive_top10.csv": "dc4b261f75a5c8ea27776ff5c29b93bfb955a4ce6af91eb2d04ac0ac539cae21"
+  }
+}
