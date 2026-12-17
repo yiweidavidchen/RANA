@@ -158,3 +158,66 @@ def scan_pazf_sites(
     results,
     columns=SCAN_RESULT_COLUMNS,
 )
+
+
+def scan_sites(
+    atom_df: pd.DataFrame, chain: str = "A", ncaa: str = "pazf", seed: int = 42,
+    low_clash_threshold: float | None = None, candidate_residues: list[int] | None = None,
+    sampling: str | None = None,
+) -> pd.DataFrame:
+    """Dispatch two explicit ncAAs; pAzF keeps its legacy schema and behavior."""
+    from .chemistry import resolve_ncaa
+    from .pbpa import score_pbpa_site, sample_pbpa
+
+    identity = resolve_ncaa(ncaa)
+    if identity.id == "pazf":
+        if sampling is not None:
+            raise ValueError("coarse/fine sampling applies to pBpA only")
+        return scan_pazf_sites(atom_df, chain, seed, 10.0 if low_clash_threshold is None else low_clash_threshold, candidate_residues)
+    if low_clash_threshold is not None and (not np.isfinite(low_clash_threshold) or low_clash_threshold < 0):
+        raise ValueError("low_clash_threshold must be finite and nonnegative")
+    if sampling not in {None, "coarse", "fine"}:
+        raise ValueError("pBpA sampling must be coarse or fine")
+    extras = ["n_conformers_expected", "n_conformers_scored", "conformer_failures", "best_conformer_id", "best_tau1", "best_tau2", "conformer_ids"]
+    chain_atoms = atom_df.loc[atom_df.chain == chain]
+    residues = chain_atoms[["chain", "residue_number", "insertion_code", "residue_name"]].drop_duplicates().sort_values(["residue_number", "insertion_code"])
+    if candidate_residues is not None:
+        residues = residues.loc[residues.residue_number.isin(candidate_residues)]
+    rows = []
+    for residue in residues.itertuples(index=False):
+        number, code = int(residue.residue_number), str(residue.insertion_code).strip()
+        row = dict.fromkeys(SCAN_RESULT_COLUMNS + extras, np.nan)
+        row.update(chain=chain, residue_number=number, insertion_code=code, residue_name=residue.residue_name,
+                   status="skipped", n_rotamers=0, n_conformers_expected=0, n_conformers_scored=0,
+                   rotamer_scores=None, conformer_ids=None, conformer_failures=None, reason="")
+        target = chain_atoms.loc[(chain_atoms.residue_number == number) & (chain_atoms.insertion_code.fillna("").str.strip() == code)]
+        if str(residue.residue_name).upper() not in STANDARD_AMINO_ACIDS:
+            row["reason"] = "nonstandard_residue"
+        elif not {"N", "CA", "C"}.issubset(set(target.atom_name)):
+            row["reason"] = "incomplete_backbone"
+        else:
+            try:
+                expected = len(sample_pbpa(sampling or "coarse").conformers)
+                row.update(n_conformers_expected=expected, n_rotamers=expected)
+                site = score_pbpa_site(atom_df, chain, number, code, sampling or "coarse")
+                rotamers, failures = site["rotamers"], site["failures"]
+                row.update(n_conformers_expected=site["n_expected"], n_rotamers=site["n_expected"],
+                           n_conformers_scored=len(rotamers), conformer_failures=failures)
+                if failures or len(rotamers) != site["n_expected"] or not rotamers:
+                    detail = "; ".join(f'{item["id"]}: {item["reason"]}' for item in failures[:1])
+                    row.update(status="failed", reason="incomplete_conformer_scoring" + (": " + detail if detail else ""))
+                else:
+                    scores = np.array([r["steric_score"] for r in rotamers], dtype=float)
+                    if not np.isfinite(scores).all():
+                        raise ValueError("nonfinite_conformer_score")
+                    best = site["best_rotamer"]
+                    row.update(status="scored", min_steric_score=float(scores.min()), mean_steric_score=float(scores.mean()),
+                               median_steric_score=float(np.median(scores)), rotamer_scores=scores.tolist(),
+                               conformer_ids=[r["id"] for r in rotamers], best_conformer_id=best["id"],
+                               best_chi1=best["chi1"], best_chi2=best["chi2"], best_tau1=best["tau1"], best_tau2=best["tau2"])
+                    if low_clash_threshold is not None:
+                        row["low_clash_fraction"] = float(np.mean(scores <= low_clash_threshold))
+            except (ValueError, KeyError, IndexError, RuntimeError) as exc:
+                row.update(status="failed", reason=f"{type(exc).__name__}: {exc}")
+        rows.append(row)
+    return pd.DataFrame(rows, columns=SCAN_RESULT_COLUMNS + extras)

@@ -97,3 +97,44 @@ def rank_pazf_sites(
     )
 
     return result
+
+
+def rank_sites(feature_df: pd.DataFrame, ncaa: str = "pazf", low_clash_threshold: float | None = None,
+               favorable_fraction: float | None = None) -> pd.DataFrame:
+    """Keep scoring completeness separate from an optional classification policy."""
+    from .chemistry import resolve_ncaa
+    identity = resolve_ncaa(ncaa)
+    if identity.id == "pazf":
+        return rank_pazf_sites(feature_df, 10.0 if low_clash_threshold is None else low_clash_threshold,
+                              0.5 if favorable_fraction is None else favorable_fraction)
+    if low_clash_threshold is not None and (not np.isfinite(low_clash_threshold) or low_clash_threshold < 0):
+        raise ValueError("low_clash_threshold must be finite and >= 0")
+    if favorable_fraction is not None and (not np.isfinite(favorable_fraction) or not 0 < favorable_fraction <= 1):
+        raise ValueError("favorable_fraction must be finite and in (0,1]")
+    if favorable_fraction is not None and low_clash_threshold is None:
+        raise ValueError("favorable_fraction requires an explicit low_clash_threshold")
+    # Reuse the established rank/tier implementation, then expose only configured policies.
+    features = feature_df.copy()
+    if {"n_conformers_expected", "n_conformers_scored"}.issubset(features.columns):
+        incomplete = features.status.eq("scored") & (
+            features.n_conformers_expected.ne(features.n_conformers_scored) | features.n_conformers_expected.le(0))
+        features.loc[incomplete, "status"] = "failed"
+        features.loc[incomplete, "reason"] = "incomplete_conformer_scoring"
+        for col in ("min_steric_score", "mean_steric_score", "median_steric_score", "low_clash_fraction"):
+            if col in features:
+                features.loc[incomplete, col] = np.nan
+    if low_clash_threshold is None:
+        features["low_clash_fraction"] = np.nan
+    result = rank_pazf_sites(features, low_clash_threshold if low_clash_threshold is not None else 0.,
+                             favorable_fraction if favorable_fraction is not None else 0.5)
+    result.loc[result.ranking_reason == "Multiple low-clash pAzF rotamers", "ranking_reason"] = "Multiple low-clash pBpA conformers"
+    scored = result.status.eq("scored")
+    result["classification_status"] = "not_scored"
+    if low_clash_threshold is None or favorable_fraction is None:
+        result.loc[scored, "candidate_tier"] = "not_classified"
+        result.loc[scored, "classification_status"] = "not_configured"
+        result.loc[scored, "ranking_reason"] = ("Scored; no cutoff configured" if low_clash_threshold is None
+                                                  else "Scored; no favorable fraction configured")
+    else:
+        result.loc[scored, "classification_status"] = "classified"
+    return result

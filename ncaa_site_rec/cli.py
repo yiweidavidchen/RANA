@@ -8,7 +8,8 @@ import re
 import math
 import sys
 
-from ncaa_site_rec.features.site_features import build_ranked_pazf_table
+from ncaa_site_rec.features.site_features import build_ranked_pazf_table, build_ranked_table
+from ncaa_site_rec.features.chemistry import resolve_ncaa
 
 from ncaa_site_rec.io.structure import pdb_to_residue_table
 from ncaa_site_rec.features.structural import (
@@ -53,10 +54,17 @@ def parse_functional_residues(
 
     return result
 
+class ExplicitValue(argparse.Action):
+    """Retain legacy parser defaults while distinguishing explicitly supplied policy."""
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        setattr(namespace, self.dest + "_explicit", True)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rana",
-        description="RANA: structure-aware ncAA incorporation-site recommender",
+        description="RANA: fixed-structure ncAA geometric accommodation screening",
     )
 
     subparsers = parser.add_subparsers(
@@ -67,10 +75,13 @@ def build_parser() -> argparse.ArgumentParser:
     # Existing ranking command
     rank = subparsers.add_parser(
         "rank",
-        help="Rank candidate incorporation sites",
+        help="Screen and independently rank geometric site features",
     )
     rank.add_argument("--pdb", required=True, type=Path)
     rank.add_argument("--ncaa", required=True)
+    rank.add_argument("--sampling", choices=["coarse", "fine"], default=None,
+                      help="pBpA grid (default: coarse); unavailable for pAzF")
+    rank.set_defaults(low_clash_threshold_explicit=False, favorable_fraction_explicit=False)
     rank.add_argument("--catalytic-residues", nargs="*", type=int, default=[])
     rank.add_argument("--binding-site-residues", nargs="*", type=int, default=[])
     rank.add_argument("--output", required=True, type=Path)
@@ -90,13 +101,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--low-clash-threshold",
         type=float,
         default=10.0,
-        help="Low-clash steric threshold (default: 10.0)",
+        action=ExplicitValue,
+        help="Low-clash cutoff in A^2 (pAzF default: 10.0; pBpA: unset)",
     )
     rank.add_argument(
         "--favorable-fraction",
         type=float,
         default=0.5,
-        help="Minimum low-clash fraction for favorable tier",
+        action=ExplicitValue,
+        help="Favorable fraction (pAzF default: 0.5; pBpA: unset)",
     )
     rank.add_argument(
         "--functional-residues",
@@ -127,15 +140,25 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_rank(args: argparse.Namespace) -> int:
-    if args.ncaa.lower() not in {"pazf", "azf", "4ii"}:
-        raise SystemExit(
-            "v0.1 currently supports pAzF / AzF / CCD 4II only."
-        )
+    try:
+        identity = resolve_ncaa(args.ncaa)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    sampling = getattr(args, "sampling", None)
+    if identity.id == "pazf" and sampling is not None:
+        raise SystemExit("--sampling coarse/fine applies to pBpA only.")
+    if identity.id == "pbpa":
+        if not getattr(args, "low_clash_threshold_explicit", False):
+            args.low_clash_threshold = None
+        if not getattr(args, "favorable_fraction_explicit", False):
+            args.favorable_fraction = None
+        if args.favorable_fraction is not None and args.low_clash_threshold is None:
+            raise SystemExit("--favorable-fraction requires an explicit --low-clash-threshold for pBpA.")
 
     if not args.pdb.is_file():
         raise SystemExit(f"PDB file not found: {args.pdb}")
 
-    if (
+    if args.low_clash_threshold is not None and (
         not math.isfinite(args.low_clash_threshold)
         or args.low_clash_threshold < 0
     ):
@@ -143,7 +166,7 @@ def run_rank(args: argparse.Namespace) -> int:
             "--low-clash-threshold must be finite and >= 0."
         )
 
-    if (
+    if args.favorable_fraction is not None and (
         not math.isfinite(args.favorable_fraction)
         or not 0 < args.favorable_fraction <= 1
     ):
@@ -168,13 +191,16 @@ def run_rank(args: argparse.Namespace) -> int:
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
 
-    result = build_ranked_pazf_table(
+    pipeline = build_ranked_pazf_table if identity.id == "pazf" else build_ranked_table
+    extra = {} if identity.id == "pazf" else {"ncaa": identity.id, "sampling": sampling or "coarse"}
+    result = pipeline(
         pdb_path=args.pdb,
         chain=args.chain,
         functional_residues=functional_residues,
         seed=args.seed,
         low_clash_threshold=args.low_clash_threshold,
         favorable_fraction=args.favorable_fraction,
+        **extra,
     )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -188,6 +214,9 @@ def run_rank(args: argparse.Namespace) -> int:
         low_clash_threshold=args.low_clash_threshold,
         favorable_fraction=args.favorable_fraction,
         result=result,
+        sampling=sampling,
+        cutoff_explicit=getattr(args, "low_clash_threshold_explicit", False),
+        fraction_explicit=getattr(args, "favorable_fraction_explicit", False),
     )
 
     metadata["configuration"]["functional_residues"] = (
@@ -220,7 +249,7 @@ def run_rank(args: argparse.Namespace) -> int:
     n_skipped = int(status_counts.get("skipped", 0))
     n_total = len(result)
 
-    print(f"RANA pAzF screening: {n_total} residues")
+    print(f"RANA {'pAzF' if identity.id == 'pazf' else 'pBpA'} screening: {n_total} residues")
     print(f"Chain: {args.chain}")
     print(f"Scored: {n_scored}")
     print(f"Failed: {n_failed}")

@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 import subprocess
+import platform
+from importlib.metadata import version
 
 def sha256_file(path: str | Path) -> str:
     """Compute the SHA-256 digest of an input file."""
@@ -49,19 +51,24 @@ def build_run_metadata(
     chain: str,
     ncaa: str,
     seed: int,
-    low_clash_threshold: float,
-    favorable_fraction: float,
+    low_clash_threshold: float | None,
+    favorable_fraction: float | None,
     result: pd.DataFrame,
+    sampling: str | None = None,
+    cutoff_explicit: bool | None = None,
+    fraction_explicit: bool | None = None,
 ) -> dict:
     """Describe the input and configuration of a screening run."""
 
     pdb_path = Path(pdb_path)
+    from ncaa_site_rec.features.chemistry import resolve_ncaa, pbf_provenance, pazf_atom_names
+    identity = resolve_ncaa(ncaa)
 
-    return {
-        "schema_version": "1.0",
+    metadata = {
+        "schema_version": "1.1",
         "tool": "RANA",
         "software": get_git_revision(),
-        "analysis": "fixed_structure_pazf_geometric_screening",
+        "analysis": f"fixed_structure_{identity.id}_geometric_screening",
         "input": {
             "pdb_path": str(pdb_path),
             "pdb_sha256": sha256_file(pdb_path),
@@ -69,9 +76,14 @@ def build_run_metadata(
         },
         "configuration": {
             "ncaa": ncaa.lower(),
+            "ncaa_input": ncaa,
+            "ncaa_canonical": identity.id,
+            "ccd": identity.ccd,
             "seed": seed,
             "low_clash_threshold": low_clash_threshold,
             "favorable_fraction": favorable_fraction,
+            "cutoff_explicit": cutoff_explicit,
+            "favorable_fraction_explicit": fraction_explicit,
         },
         "sampling": {
             "method": "discrete_chi1_chi2_rotamer_sampling",
@@ -99,6 +111,34 @@ def build_run_metadata(
             "Chemical-handle accessibility is not explicitly evaluated.",
         ],
     }
+    metadata["software"]["versions"] = {"python": platform.python_version(),
+        **{name: version(name) for name in ("numpy", "pandas", "biopython", "rdkit")}}
+    package_root = Path(__file__).resolve().parents[1]
+    metadata["software"]["source_sha256"] = {
+        str(path.relative_to(package_root)).replace("\\", "/"): sha256_file(path)
+        for path in sorted(package_root.rglob("*.py"))}
+    if identity.id == "pbpa":
+        from ncaa_site_rec.features.pbpa import sample_pbpa, POLICY_VERSION
+        metadata["template"] = pbf_provenance()
+        try:
+            metadata["sampling"].update(sample_pbpa(sampling or "coarse").metadata())
+        except (ValueError, RuntimeError) as exc:
+            metadata["sampling"].update(policy_version=POLICY_VERSION, error=str(exc))
+        metadata["sampling"]["n_conformers_scored_observed"] = sorted(int(x) for x in result["n_conformers_scored"].dropna().unique())
+    else:
+        from ncaa_site_rec.features.pazf import build_pazf_molecule, generate_rotamer_grid
+        metadata["template"] = {"ccd": "4II", "method": "legacy_pAzF_SMILES_ETKDGv3",
+                                "atom_labels_source": "legacy role labels; not a verified official CCD atom-name mapping",
+                                "atom_name_to_index": pazf_atom_names(build_pazf_molecule()),
+                                "sidechain_indices": [2,3,4,5,6,7,8,9,10,11]}
+        metadata["sampling"].update(policy_version="pazf-legacy-12-v1", raw=12, internal_rejected=0,
+                                    duplicates=0, retained=12, seed_used=True,
+                                    conformer_order=[{"id": f"P{i+1:04}", "angles_deg": {"chi1": a, "chi2": b}}
+                                                     for i,(a,b) in enumerate(generate_rotamer_grid())])
+    metadata["classification_policy"] = {"cutoff": low_clash_threshold, "favorable_fraction": favorable_fraction,
+        "fraction_defined": low_clash_threshold is not None,
+        "tiers_configured": low_clash_threshold is not None and favorable_fraction is not None}
+    return metadata
 
 
 def write_run_metadata(
