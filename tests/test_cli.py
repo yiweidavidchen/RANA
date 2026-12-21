@@ -6,6 +6,22 @@ import pandas as pd
 
 import pytest
 
+from ncaa_site_rec import __version__
+
+
+def test_version_command():
+    result = subprocess.run(
+        [sys.executable, "-m", "ncaa_site_rec.cli", "--version"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == f"rana {__version__}\n"
+    assert result.stderr == ""
+
+
 def test_inspect_command(tmp_path):
     """Test the complete RANA inspect CLI workflow."""
 

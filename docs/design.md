@@ -1,7 +1,7 @@
 # RANA design and implementation status
 
-This document describes the active `0.1.0.dev0` pipeline after M6 and the
-minimal M7 production implementation. pAzF and pBpA are supported by the
+This document describes the RANA `0.1.0` pipeline, including the M7
+production implementation. pAzF and pBpA are supported by the
 production pipeline. The active CLI and its tests,
 rather than historical design sketches, define current behavior. RANA screens
 fixed-structure **geometric accommodation**; it has not demonstrated
@@ -300,8 +300,8 @@ reproduction dependencies. The packaged CCD attribution is in
   commitments or available CLI modes.
 
 The former instruction to tag `v0.1.0` after a T4L scan, functional gates, and
-literature overlay was an outdated proposal. The version remains
-`0.1.0.dev0`. The historical M4.6 completion criteria required documentation to
+literature overlay was a historical proposal. The M4.6 completion criteria
+required documentation to
 agree with code, recorded example/check results and their limits, and disclosure
 of unresolved issues. Completion does not authorize a release
 tag or establish experimental predictive validity. A stable release's scope,
