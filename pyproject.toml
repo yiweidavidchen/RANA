@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rana-ncaa-site-recommender"
-version = "0.1.0.dev0"
-description = "Structure-aware site recommendation for non-canonical amino acid incorporation"
+version = "0.1.0"
+description = "Structure-based geometric screening of candidate protein sites for noncanonical amino acid substitution."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

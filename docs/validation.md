@@ -1,6 +1,6 @@
 # Validation status and research plan
 
-RANA `0.1.0.dev0` has computational smoke validation on two structures.
+Historical computational smoke runs used RANA `0.1.0.dev0` on two structures.
 Experimental predictive validity has not been demonstrated for ncAA incorporation,
 expression, stability, retained function, or labeling efficiency. Geometric
 accommodation is the scope of the implemented screen.
@@ -72,7 +72,8 @@ M4.6 completion concerns documentation consistency and reproducible software
 execution, with limitations and failures disclosed. The historical instruction
 to tag `v0.1.0` after a T4L scan and literature overlay is superseded.
 Stable-release scope, scientific evidence requirements, and packaging validation
-need a separate maintainer decision. The current version remains `0.1.0.dev0`.
+needed a separate maintainer decision at that milestone. The recorded version
+was `0.1.0.dev0`.
 
 ---
 

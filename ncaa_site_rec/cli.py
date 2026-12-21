@@ -8,6 +8,7 @@ import re
 import math
 import sys
 
+from ncaa_site_rec import __version__
 from ncaa_site_rec.features.site_features import build_ranked_pazf_table, build_ranked_table
 from ncaa_site_rec.features.chemistry import resolve_ncaa
 
@@ -67,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="RANA: fixed-structure ncAA geometric accommodation screening",
     )
 
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(
         dest="command",
         required=True,

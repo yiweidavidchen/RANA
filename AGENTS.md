@@ -2,8 +2,8 @@
 
 ## Scientific scope
 
-- RANA `0.1.0.dev0` screens fixed-structure geometric accommodation of pAzF
-  with 12 discrete rotamers. Ranks and tiers are heuristic, not calibrated
+- RANA screens fixed-structure geometric accommodation of pAzF and pBpA.
+  Ranks and tiers are heuristic, not calibrated
   predictions of incorporation, expression, stability, function, or labeling.
 - Treat active code and tests as current behavior. Separate historical design
   proposals, inactive scaffolding, and future plans in documentation.

@@ -66,7 +66,12 @@ Actual environment: RANA 0.1.0.dev0, Python 3.13.12, NumPy 2.5.4, pandas 3.0.6,
 Biopython 1.88, RDKit distribution 2026.9.1 (runtime 2026.09.1), Windows.
 The optional `case-figures` extra declares Matplotlib for regenerating figures.
 The recorded figure used Matplotlib 3.11.2.
-From the repository root, with the declared runtime dependencies installed:
+
+For a strict replay of the frozen M7 record, check out the original M7 merge
+commit `04b441cde4b2d4fc61512d270cfb2b9c4b2e3ebe` in a separate worktree.
+Run the following from that worktree's root with the recorded environment.
+The source guard includes `ncaa_site_rec/__init__.py`; the version bump in
+RANA 0.1.0 changes its hash and prevents strict replay with the release source.
 
 ```bash
 python -B docs/computational_cases/pbpa/run_case.py --input-dir data/raw --output data/processed/pbpa_replay --verify-against docs/computational_cases/pbpa/evidence/2026-11-01/run.json
@@ -74,6 +79,10 @@ python -B docs/computational_cases/pbpa/run_case.py --input-dir data/raw --outpu
 python -m pip install ".[case-figures]"
 python -B docs/computational_cases/pbpa/render_geometry.py --pdb data/raw/1L63.pdb --run-dir data/processed/pbpa_replay --output data/processed/pbpa_replay_figures
 ```
+
+To make a new calculation with the release source, run its maintained runner
+without `--verify-against` and use a fresh output directory. This produces a new
+execution record with its own environment and source provenance.
 
 The runner invokes `python -B -m ncaa_site_rec.cli rank --pdb INPUT --chain A
 --ncaa pbpa --sampling coarse|fine --output CSV` for exactly the three jobs.
