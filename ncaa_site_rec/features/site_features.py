@@ -26,14 +26,16 @@ RESIDUE_KEYS = [
 ]
 
 
-def build_pazf_feature_table(
+def _build_feature_table(
     pdb_path: str | Path,
     chain: str = "A",
     functional_residues: list[tuple[str, int, str]] | None = None,
     seed: int = 42,
     low_clash_threshold: float = 10.0,
+    *,
+    _scanner=None,
 ) -> pd.DataFrame:
-    """Combine M2 structural features and M4.1 pAzF steric scores."""
+    """Join structural features and a selected scanner by full residue identity."""
 
     # M1: Read the original protein structure.
     residues = pdb_to_residue_table(pdb_path)
@@ -76,7 +78,7 @@ def build_pazf_feature_table(
         )
 
     # M4.1: Evaluate pAzF rotamers in the complete atom environment.
-    steric = scan_pazf_sites(
+    steric = (_scanner or scan_pazf_sites)(
         atoms,
         chain=chain,
         seed=seed,
@@ -101,6 +103,15 @@ def build_pazf_feature_table(
         ["chain", "residue_number", "insertion_code"]
     ).reset_index(drop=True)
 
+def build_pazf_feature_table(
+    pdb_path: str | Path, chain: str = "A",
+    functional_residues: list[tuple[str, int, str]] | None = None,
+    seed: int = 42, low_clash_threshold: float = 10.0,
+) -> pd.DataFrame:
+    """Legacy pAzF feature entry point, with unchanged defaults and ordering."""
+    return _build_feature_table(pdb_path, chain, functional_residues, seed, low_clash_threshold)
+
+
 def build_ranked_pazf_table(
     pdb_path: str | Path,
     chain: str = "A",
@@ -124,3 +135,27 @@ def build_ranked_pazf_table(
         low_clash_threshold=low_clash_threshold,
         favorable_fraction=favorable_fraction,
     )
+
+
+def build_ranked_table(
+    pdb_path: str | Path, chain: str = "A", ncaa: str = "pazf",
+    functional_residues: list[tuple[str, int, str]] | None = None, seed: int = 42,
+    low_clash_threshold: float | None = None, favorable_fraction: float | None = None,
+    sampling: str | None = None,
+) -> pd.DataFrame:
+    """Build the shared structural table with an explicit ncAA policy."""
+    from .chemistry import resolve_ncaa
+    from .site_scan import scan_sites
+    from .site_ranking import rank_sites
+
+    identity = resolve_ncaa(ncaa)
+    if identity.id == "pazf":
+        if sampling is not None:
+            raise ValueError("coarse/fine sampling applies to pBpA only")
+        return build_ranked_pazf_table(pdb_path, chain, functional_residues, seed,
+                                       10.0 if low_clash_threshold is None else low_clash_threshold,
+                                       0.5 if favorable_fraction is None else favorable_fraction)
+    def scanner(atoms, **kwargs):
+        return scan_sites(atoms, ncaa=identity.id, sampling=sampling, **kwargs)
+    features = _build_feature_table(pdb_path, chain, functional_residues, seed, low_clash_threshold, _scanner=scanner)
+    return rank_sites(features, identity.id, low_clash_threshold, favorable_fraction)

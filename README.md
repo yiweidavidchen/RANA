@@ -5,11 +5,12 @@ for non-canonical amino acid (ncAA) substitution experiments. It screens how
 well a proposed side chain fits a supplied protein structure and reports the
 geometric evidence for each site.
 
-RANA `0.1.0.dev0` currently supports **p-azido-L-phenylalanine (pAzF / AzF;
-PDB CCD `4II`)** only. This aromatic ncAA carries a bioorthogonal azide handle.
+RANA `0.1.0.dev0` supports **p-azido-L-phenylalanine (pAzF / AzF; CCD `4II`)**
+and **p-benzoyl-L-phenylalanine (pBpA / Bpa; CCD `PBF`)**. pAzF carries an
+azide handle; pBpA carries a benzophenone group.
 The results describe accommodation in a fixed structure. They do not predict
-incorporation efficiency, expression, stability, retained activity or labeling
-efficiency.
+incorporation efficiency, expression, stability, retained activity, labeling
+or crosslinking efficiency.
 
 ## Input and screening
 
@@ -25,12 +26,13 @@ For each site, RANA:
 - Computes solvent-accessible surface area (SASA), the area exposed to solvent,
   and relative SASA (RSA), normalized by a reference area for that residue type.
 - Counts nearby Cα atoms as a measure of local packing.
-- Samples 12 discrete side-chain conformations, or rotamers, for pAzF and scores
+- Samples 12 legacy states for pAzF, or 48 coarse / 384 fine unique pBpA
+  conformations under a versioned finite geometric policy, and scores
   heavy-atom van der Waals overlaps with the retained protein environment.
-- Reports the minimum overlap score and the low-clash fraction: the fraction of
-  sampled conformations that meet the overlap cutoff.
+- Reports minimum/mean/median overlap scores. A low-clash fraction counts
+  sampled conformations meeting a configured cutoff; pBpA has no implicit cutoff.
 - Provides separate steric, accessibility and rotamer-robustness ranks, together
-  with heuristic geometric tiers. Optional functional-residue annotations add
+  with heuristic geometric tiers when their policy is configured. Optional functional-residue annotations add
   distance features.
 
 The protein backbone and surrounding coordinates remain fixed. The calculation
@@ -41,6 +43,8 @@ does not model structural relaxation or the energetic consequences of substituti
 The M5 literature retrospective pilot and M6 are complete.
 The [M6 summary](docs/m6_summary.md) connects the four deliveries and explains
 their results, verification levels and remaining limits.
+The M7 minimal pBpA implementation and finite computational cases are ready
+for review; see the [1L63 application and 7RSA smoke test](docs/computational_cases/pbpa/README.md).
 
 - [Quick start](#quick-start) and [reproducible examples](docs/examples.md):
   installation, public T4 lysozyme/RNase A inputs and example commands.
@@ -113,6 +117,45 @@ The functional-residue IDs above are syntax examples, not validated catalytic-si
 
 ## Output
 
+### pBpA usage and optional classification
+
+The installed package includes a pinned official PBF CCD template; no runtime
+network access or exploratory output files are needed. For example:
+
+```bash
+rana rank --pdb data/raw/1L63.pdb --chain A --ncaa pbpa --sampling coarse --output data/processed/t4l_pbpa_coarse.csv
+```
+
+`--ncaa Bpa` and `--ncaa PBF` are aliases. `--sampling fine` selects the nested
+384-state set; the default is coarse (48 states). The
+[finite case](docs/computational_cases/pbpa/README.md) records full-chain 1L63
+coarse/fine runs and a 7RSA coarse smoke test, without classification thresholds.
+
+For pBpA, omitting `--low-clash-threshold` leaves fraction and its rank empty;
+minimum/mean/median, steric rank and RSA rank remain available after complete
+scoring. Supplying only a cutoff additionally enables fraction and its rank.
+Only an explicitly supplied cutoff **and** `--favorable-fraction` enable tiers.
+Supplying a favorable fraction alone is rejected. No pBpA cutoff is recommended
+or experimentally calibrated here; 10 A^2 / 0.5 remain legacy pAzF defaults only.
+
+A completely scored pBpA site without a tier policy has `status=scored`,
+`candidate_tier=not_classified`, and `classification_status=not_configured`.
+Skipped/failed sites instead retain `not_evaluated`, `not_scored` and diagnostic
+reasons. Incomplete conformer scoring exposes expected/actual counts and failure
+IDs but no successful-subset aggregate, ordinary ranks or tiers. Environment-
+clashing states remain in the fixed denominator. `best_conformer_id` and
+`best_chi1/2`, `best_tau1/2` identify the first minimum in stable library order.
+
+Policy `pbpa-fixed-grid-v1` enumerates 192/1,536 raw coarse/fine states, uses a
+0.60 severe internal-overlap ratio and 0.05 A fixed-anchor symmetry RMSD tolerance,
+and retains 48/384 states. Fine preserves coarse coordinates as its prefix.
+Chi1 is not refined. This is a first geometric policy, not an optimal, energetic,
+exhaustive or experimentally calibrated library; equal counts are not physical
+probabilities. Internal and protein-overlap radii are recorded separately in
+metadata. Raw scores, fractions and tiers are not calibrated across ncAAs.
+
+### CSV and metadata
+
 A successful ranking run produces two files:
 
 ```text
@@ -133,9 +176,11 @@ in descending order. Tied sites share the minimum rank. There is no composite
 score, and SASA, packing and functional distances do not determine the tiers.
 
 The JSON sidecar records the input structure identity and SHA-256 hash, parameters,
-output hash, available Git revision and run summary. Run from the repository root
-for meaningful Git provenance. Record dependency versions separately: the CLI
-sidecar does not include them.
+output hash, available Git revision, source/dependency versions and run summary.
+It also records raw ncAA input and canonical identity, template provenance,
+sampling policy/counts, conformer order and named angles. Run from the repository
+root for meaningful Git provenance. pAzF numerical behavior and CSV fields remain
+compatible; the metadata schema is now 1.1.
 
 ### Screening tiers
 
@@ -146,7 +191,7 @@ sidecar does not include them.
 | `geometry_unfavorable` | No rotamer meets the minimum-overlap threshold |
 | `not_evaluated` | Geometric screening was skipped or failed |
 
-Default thresholds:
+Legacy pAzF default thresholds (pBpA requires explicit configuration):
 
 - Low-clash steric score: ≤ 10.0 Å²
 - Favorable low-clash rotamer fraction: ≥ 0.5
@@ -190,7 +235,7 @@ checks are recorded separately in the [M6 validation summary](docs/m6_insertion_
 - Protein structures are treated as fixed during site scoring.
 - Steric overlap is a geometric heuristic, not a substitution free energy.
 - Explicit hydrogen and deuterium atoms are excluded from steric scoring.
-- The 12 sampled rotamers do not exhaust all possible side-chain conformations.
+- Neither finite library exhausts possible side-chain conformations.
 - The azide handle's chemical accessibility is not independently evaluated.
 - Functional-site distances do not establish functional tolerance.
 - Disulfide bonds and other structural constraints are not automatically incorporated into the recommendation tiers.
@@ -206,7 +251,7 @@ checks are recorded separately in the [M6 validation summary](docs/m6_insertion_
 | M4.6 | Repository documentation and reproducibility cleanup |
 | M5 | First delivery complete: small retrospective literature pilots and exploratory baseline comparisons |
 | M6 | Complete: insertion-code repair, pinned 2FG8 preparation/reproduction, same-background T4L sensitivity and the BglB computational case; see the [summary](docs/m6_summary.md) |
-| M7 (planned) | Support for a second ncAA, with pBpA as a candidate; not implemented |
+| M7 (ready for review) | Minimal pBpA production support, full-chain 1L63 coarse/fine case and 7RSA coarse smoke test complete; no experimental-performance validation |
 | Later release planning | Future release criteria remain to be defined: validation evidence, independent datasets and packaging |
 | Future research | Functional-group accessibility and stronger structural or energetic models |
 

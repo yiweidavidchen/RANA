@@ -1,0 +1,4 @@
+# Preserve the official CCD bytes used by the runtime SHA-256 check.
+ncaa_site_rec/data/ncaa/PBF.cif text eol=lf whitespace=-blank-at-eol
+# Dated execution evidence retains its original bytes on every platform.
+docs/computational_cases/pbpa/evidence/** -text whitespace=cr-at-eol
