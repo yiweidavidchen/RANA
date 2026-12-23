@@ -77,3 +77,57 @@ coverage on an observed native backbone from overlap-based conformer
 selection. The structures are related multi-mutants bound to trypsin, and the
 overlap score describes repulsive geometry. This analysis makes no WT-backbone
 mutation prediction or experimental performance claim.
+
+## M8.5 canonical-backbone sensitivity
+
+The four mapped 1YKT sites are Cys B5, B30, B51, and B55, with matching label
+and author numbers and blank insertion codes in both Abu analogues. The
+deposited disulfide partners are B55, B51, B30, and B5, respectively. The
+runner places Abu individually, removes only the target side chain, and keeps
+each partner's original coordinates, including sulfur. This is a fixed
+single-site environment with no disulfide remodeling or protein relaxation.
+
+From the repository root, use the three pinned M8.4 files and the archived
+native results with a fresh output directory.
+
+```powershell
+python -B -m docs.computational_cases.abu.run_wt_bpti --output data/processed/m85_wt_bpti
+```
+
+The runner verifies the deposited files and archived M8.4 output hashes before
+pairing. Canonical conformer scores are evaluated in the original 1YKT frame.
+Positional comparisons apply a proper-rotation least-squares fit of canonical
+N, CA, and C to the same native atoms. CB and CG are held out of the fit.
+The mapping manifest records both identities, the transformation, the retained
+partner, and changes in the 5 Å neighborhood around target CA. The neighborhood
+is descriptive and does not restrict the scoring environment.
+
+| Grid | Best geometry RMSD, canonical / native (Å) | Minimum-overlap RMSD, canonical / native (Å) | Median paired minimum score increase (Å²) |
+| --- | ---: | ---: | ---: |
+| 12 states | 0.148586 / 0.142940 | 0.419589 / 0.211414 | 0.855307 |
+| 36 states | 0.094779 / 0.090447 | 0.508193 / 0.286972 | 0.856348 |
+| 360 states | 0.073009 / 0.072164 | 0.558629 / 0.248120 | 0.856700 |
+
+RMSDs are medians across the eight paired observations. Canonical best-geometric
+coverage improves across grids, while the overlap-selected pose can move farther
+from the deposited side chain. At 1° spacing, the canonical minimum at B30 is
++54°, versus −81° and −75° on the native 1YLC and 1YLD backbones. The canonical
+B30 grid still contains states within 0.062 and 0.072 Å of the respective
+deposited CB/CG coordinates after backbone alignment.
+
+The N/CA/C alignment residuals are 0.002–0.022 Å, while paired reference-grid
+minimum scores increase by 0.552–1.092 Å² in the canonical environment.
+Canonical near-minimum plateaus contain 6–7 states, compared with 6–9 in the
+native deposits, using the same descriptive 0.01 Å² margin. The surrounding
+residue identities and coordinates differ between constructs, including the
+identity or neighborhood membership of each canonical disulfide partner.
+These differences describe sensitivity to the complete deposited context.
+They do not isolate the effect of backbone geometry or supply independent
+mutation-success measurements.
+
+`canonical_sites.csv` and `canonical_conformers.csv` retain the four single-site
+runs separately from the native results. `paired_sites.csv` and
+`paired_conformers.csv` link the canonical and archived native measurements
+by residue, grid, and conformer ID. `mapping_manifest.json` records the
+crosswalk and local environment. `run.json` records input, source, and output
+hashes plus software and policy provenance.

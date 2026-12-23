@@ -328,3 +328,11 @@ of unresolved issues. Completion does not authorize a release
 tag or establish experimental predictive validity. A stable release's scope,
 evidence requirements, and packaging checks require a separate maintainer
 decision.
+
+### Mandatory M8 public-release review
+
+Before the M8 public release, require scientific editorial review and
+documentation humanization of the root README, design documentation,
+computational-case reports, and release notes. Preserve numerical evidence,
+reproducibility details, citations, and scientific qualifications throughout
+that stage. Schedule it for separate authorization.
