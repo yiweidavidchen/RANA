@@ -17,6 +17,39 @@ INTERNAL_FILTER = "not_applicable_no_eligible_pairs"
 SCORE_ERRORS = (ValueError, KeyError, RuntimeError)
 
 
+def prepare_aba_environment(atoms: pd.DataFrame, chain: str, residue_number: int, insertion_code: str):
+    """Prepare the identical protein environment for modeled and observed CB/CG."""
+    env = get_environment_atoms(atoms, chain, residue_number, insertion_code)
+    elements = env.element.str.strip().str.upper()
+    env = env.loc[~elements.isin({"H", "D"})]
+    env_elements = elements.loc[~elements.isin({"H", "D"})].tolist()
+    coords = env[["x", "y", "z"]].to_numpy(dtype=float)
+    if not np.isfinite(coords).all():
+        raise ValueError("nonfinite_environment_coordinates")
+    bonded = (
+        env.chain.eq(chain) & env.residue_number.eq(residue_number)
+        & env.insertion_code.fillna("").eq(insertion_code)
+        & env.atom_name.isin(["N", "C"])
+    ).to_numpy()
+    return coords, env_elements, bonded
+
+
+def score_aba_coordinates(sidechain: dict[str, np.ndarray], environment) -> float:
+    """Evaluate named side-chain coordinates with the shared ABA overlap policy."""
+    coords, env_elements, bonded = environment
+    names = ABA_TEMPLATE.sidechain_heavy
+    cb_row = names.index("CB")
+    distances = compute_atom_distance_matrix([sidechain[name] for name in names], coords)
+    if not np.isfinite(distances).all():
+        raise ValueError("nonfinite_pair_distances")
+    overlaps = compute_vdw_overlap_matrix(distances, ["C", "C"], env_elements)
+    overlaps[cb_row, bonded] = 0.0
+    score = compute_steric_score(overlaps)
+    if not np.isfinite(score) or score < 0:
+        raise ValueError("invalid_conformer_score")
+    return score
+
+
 def score_aba_site(
     atoms: pd.DataFrame,
     chain: str,
@@ -35,39 +68,18 @@ def score_aba_site(
         return site, []
     try:
         anchors = get_target_backbone(atoms, chain, residue_number, insertion_code)
-        env = get_environment_atoms(atoms, chain, residue_number, insertion_code)
-        elements = env.element.str.strip().str.upper()
-        env = env.loc[~elements.isin({"H", "D"})]
-        env_elements = elements.loc[~elements.isin({"H", "D"})].tolist()
-        coords = env[["x", "y", "z"]].to_numpy(dtype=float)
-        if not np.isfinite(coords).all():
-            raise ValueError("nonfinite_environment_coordinates")
-        bonded = (
-            env.chain.eq(chain) & env.residue_number.eq(residue_number)
-            & env.insertion_code.fillna("").eq(insertion_code)
-            & env.atom_name.isin(["N", "C"])
-        ).to_numpy()
+        environment = prepare_aba_environment(atoms, chain, residue_number, insertion_code)
     except SCORE_ERRORS as exc:
         site["reason"] = f"{type(exc).__name__}: {exc}"
         return site, []
 
-    names = ABA_TEMPLATE.sidechain_heavy
-    cb_row = names.index("CB")
     states = []
     for conformer in library:
         state = dict(conformer_id=conformer.id, chi1_deg=conformer.chi1_deg,
                      steric_score=None, reason="")
         try:
             sidechain = place_aba_sidechain(conformer.molecule, *anchors)
-            distances = compute_atom_distance_matrix([sidechain[name] for name in names], coords)
-            if not np.isfinite(distances).all():
-                raise ValueError("nonfinite_pair_distances")
-            overlaps = compute_vdw_overlap_matrix(distances, ["C", "C"], env_elements)
-            overlaps[cb_row, bonded] = 0.0
-            score = compute_steric_score(overlaps)
-            if not np.isfinite(score) or score < 0:
-                raise ValueError("invalid_conformer_score")
-            state["steric_score"] = score
+            state["steric_score"] = score_aba_coordinates(sidechain, environment)
         except SCORE_ERRORS as exc:
             state["reason"] = f"{type(exc).__name__}: {exc}"
         states.append(state)
