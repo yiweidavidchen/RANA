@@ -281,6 +281,27 @@ Exploratory probe scripts remain local review material, not runtime or case
 reproduction dependencies. The packaged CCD attribution is in
 [PBF_NOTICE.md](../ncaa_site_rec/data/ncaa/PBF_NOTICE.md).
 
+## M8.1 internal ABA template
+
+`ncaa_site_rec.features.aba.ABA_TEMPLATE` describes the pinned CCD template for
+L-alpha-aminobutyric acid (Abu, CCD ABA). It composes `ChemicalIdentity` with
+resource provenance, expected CA stereochemistry, named heavy-atom roles, and
+ordered torsion definitions. RDKit stores the atom and bond graph. Call
+`load_aba_template()` for an independent molecule and use
+`chemistry.atom_names(mol)` to map the CCD atom IDs to that molecule's current
+indices, including after atom reordering.
+
+The loader verifies the source file hash and uses its ideal coordinates. The
+template is a neutral free amino acid. Its internal backbone heavy-atom roles
+are N, CA, C, and O. The free template also contains OXT and explicit hydrogens,
+including the terminal leaving atoms H2 and HXT. The modeled side-chain
+heavy-atom set is CB and CG. The only named torsion is chi1 (N–CA–CB–CG).
+
+Abu is available to internal template consumers in M8.1. The public
+`rana rank` registry supports pAzF and pBpA. The template contract contains no
+sampling grid, scoring rules, or classification thresholds. See the
+[ABA data notice](../ncaa_site_rec/data/ncaa/ABA_NOTICE.md) for source and attribution.
+
 ## Future research and release decisions
 
 - M1–M4.5 cover the initial pipeline and computational smoke validation.

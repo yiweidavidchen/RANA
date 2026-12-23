@@ -28,7 +28,12 @@ rana = "ncaa_site_rec.cli:main"
 include = ["ncaa_site_rec*"]
 
 [tool.setuptools.package-data]
-ncaa_site_rec = ["data/ncaa/PBF.cif", "data/ncaa/PBF_NOTICE.md"]
+ncaa_site_rec = [
+    "data/ncaa/PBF.cif",
+    "data/ncaa/PBF_NOTICE.md",
+    "data/ncaa/ABA.cif",
+    "data/ncaa/ABA_NOTICE.md",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
