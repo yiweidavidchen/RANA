@@ -1,4 +1,4 @@
-"""Research-only Abu chi1 sampling and fixed-backbone side-chain placement."""
+"""Abu chi1 sampling and fixed-backbone side-chain placement."""
 from dataclasses import dataclass
 import math
 
@@ -9,6 +9,10 @@ from rdkit.Chem import rdMolTransforms
 from .aba import ABA_TEMPLATE, load_aba_template
 from .chemistry import atom_names
 from .geometry import align_sidechain_to_cb, build_cb_from_angles
+
+
+ABA_SAMPLING_STEPS = {"coarse": 30, "fine": 10, "reference": 1}
+ABA_DEFAULT_SAMPLING = "fine"
 
 
 @dataclass(frozen=True)
@@ -37,13 +41,12 @@ def set_aba_chi1(molecule: Chem.Mol, chi1_deg: float) -> Chem.Mol:
 
 def sample_aba(resolution: str = "coarse") -> tuple[AbaConformer, ...]:
     """Generate a nested, equally spaced grid from the pinned ABA template."""
-    steps = {"coarse": 30, "fine": 10, "reference": 1}
-    if resolution not in steps:
+    if resolution not in ABA_SAMPLING_STEPS:
         raise ValueError("ABA sampling must be coarse, fine, or reference")
     template = load_aba_template()
     return tuple(
         AbaConformer(f"ABA-{angle + 180:03d}", angle, set_aba_chi1(template, angle))
-        for angle in range(-180, 180, steps[resolution])
+        for angle in range(-180, 180, ABA_SAMPLING_STEPS[resolution])
     )
 
 

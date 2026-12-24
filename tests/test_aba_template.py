@@ -9,9 +9,8 @@ import pytest
 from rdkit import Chem
 from rdkit.Chem import rdMolDescriptors
 
-from ncaa_site_rec.cli import main
 from ncaa_site_rec.features import aba
-from ncaa_site_rec.features.chemistry import atom_names
+from ncaa_site_rec.features.chemistry import atom_names, resolve_ncaa
 
 
 def test_aba_template_provenance_and_ideal_coordinates():
@@ -107,11 +106,6 @@ def test_aba_template_copies_isolate_coordinates_and_atom_names():
     np.testing.assert_array_equal(again.GetConformer().GetPositions()[atom_names(again)["CB"]], original)
 
 
-@pytest.mark.parametrize("alias", ["abu", "ABA"])
-def test_aba_rank_is_rejected_before_output(tmp_path, alias):
-    pdb = tmp_path / "example.pdb"
-    pdb.write_text("", encoding="utf-8")
-    output = tmp_path / "out.csv"
-    with pytest.raises(SystemExit, match="currently supports"):
-        main(["rank", "--pdb", str(pdb), "--ncaa", alias, "--output", str(output)])
-    assert list(tmp_path.iterdir()) == [pdb]
+@pytest.mark.parametrize("alias", ["Abu", "ABA", "aBa"])
+def test_abu_public_aliases_resolve_to_the_pinned_template(alias):
+    assert resolve_ncaa(alias) == aba.ABA_TEMPLATE.identity

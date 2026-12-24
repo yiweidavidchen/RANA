@@ -1,4 +1,4 @@
-"""Research-only Abu steric scoring on fixed protein coordinates."""
+"""Abu steric scoring on fixed protein coordinates."""
 import numpy as np
 import pandas as pd
 
@@ -106,6 +106,7 @@ def score_aba_site(
 
 def scan_aba_sites(
     atoms: pd.DataFrame, chain: str, resolution: str,
+    candidate_residues: list[int] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, tuple[AbaConformer, ...]]:
     """Score the standard residues supplied by the PDB atom table for one grid."""
     targets = (atoms.loc[atoms.chain.eq(chain), RESIDUE_KEYS].drop_duplicates()
@@ -113,6 +114,8 @@ def scan_aba_sites(
     if targets.empty:
         raise ValueError(f"No standard residues found in chain {chain!r}")
     library = sample_aba(resolution)
+    if candidate_residues is not None:
+        targets = targets.loc[targets.residue_number.isin(candidate_residues)]
     rows, states = [], []
     for identity in targets.to_dict("records"):
         site, conformers = score_aba_site(
@@ -120,7 +123,12 @@ def scan_aba_sites(
         )
         rows.append({**identity, **site})
         states.extend({**identity, **state} for state in conformers)
-    sites = pd.DataFrame(rows)
+    site_columns = RESIDUE_KEYS + [
+        "status", "reason", "n_conformers_expected", "n_conformers_scored",
+        "min_steric_score", "mean_steric_score", "median_steric_score",
+        "best_conformer_id", "classification_status",
+    ]
+    sites = pd.DataFrame(rows, columns=site_columns)
     sites["steric_rank"] = sites.min_steric_score.where(sites.status.eq("complete")).rank(method="min")
     columns = RESIDUE_KEYS + ["conformer_id", "chi1_deg", "steric_score", "reason"]
     return sites, pd.DataFrame(states, columns=columns), library

@@ -80,9 +80,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Screen and independently rank geometric site features",
     )
     rank.add_argument("--pdb", required=True, type=Path)
-    rank.add_argument("--ncaa", required=True)
-    rank.add_argument("--sampling", choices=["coarse", "fine"], default=None,
-                      help="pBpA grid (default: coarse); unavailable for pAzF")
+    rank.add_argument("--ncaa", required=True, help="pAzF, pBpA, or Abu (ABA)")
+    rank.add_argument("--sampling", choices=["coarse", "fine", "reference"], default=None,
+                      help="pBpA: coarse (default) or fine. Abu: coarse, fine (default), or reference.")
     rank.set_defaults(low_clash_threshold_explicit=False, favorable_fraction_explicit=False)
     rank.add_argument("--catalytic-residues", nargs="*", type=int, default=[])
     rank.add_argument("--binding-site-residues", nargs="*", type=int, default=[])
@@ -104,14 +104,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=10.0,
         action=ExplicitValue,
-        help="Low-clash cutoff in A^2 (pAzF default: 10.0; pBpA: unset)",
+        help="Low-clash cutoff in A^2 (pAzF: 10.0; pBpA: unset; Abu: unavailable)",
     )
     rank.add_argument(
         "--favorable-fraction",
         type=float,
         default=0.5,
         action=ExplicitValue,
-        help="Favorable fraction (pAzF default: 0.5; pBpA: unset)",
+        help="Favorable fraction (pAzF: 0.5; pBpA: unset; Abu: unavailable)",
     )
     rank.add_argument(
         "--functional-residues",
@@ -148,8 +148,21 @@ def run_rank(args: argparse.Namespace) -> int:
         raise SystemExit(str(exc)) from exc
     sampling = getattr(args, "sampling", None)
     if identity.id == "pazf" and sampling is not None:
-        raise SystemExit("--sampling coarse/fine applies to pBpA only.")
+        raise SystemExit("--sampling is unavailable for pAzF.")
+    if identity.id == "abu":
+        from ncaa_site_rec.features.site_ranking import validate_abu_classification
+
+        if not getattr(args, "low_clash_threshold_explicit", False):
+            args.low_clash_threshold = None
+        if not getattr(args, "favorable_fraction_explicit", False):
+            args.favorable_fraction = None
+        try:
+            validate_abu_classification(args.low_clash_threshold, args.favorable_fraction)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     if identity.id == "pbpa":
+        if sampling == "reference":
+            raise SystemExit("--sampling reference is available only for Abu.")
         if not getattr(args, "low_clash_threshold_explicit", False):
             args.low_clash_threshold = None
         if not getattr(args, "favorable_fraction_explicit", False):
@@ -194,7 +207,10 @@ def run_rank(args: argparse.Namespace) -> int:
             raise SystemExit(str(exc)) from exc
 
     pipeline = build_ranked_pazf_table if identity.id == "pazf" else build_ranked_table
-    extra = {} if identity.id == "pazf" else {"ncaa": identity.id, "sampling": sampling or "coarse"}
+    extra = {}
+    if identity.id != "pazf":
+        resolved_sampling = (sampling or "coarse") if identity.id == "pbpa" else sampling
+        extra = {"ncaa": identity.id, "sampling": resolved_sampling}
     result = pipeline(
         pdb_path=args.pdb,
         chain=args.chain,
@@ -251,10 +267,13 @@ def run_rank(args: argparse.Namespace) -> int:
     n_skipped = int(status_counts.get("skipped", 0))
     n_total = len(result)
 
-    print(f"RANA {'pAzF' if identity.id == 'pazf' else 'pBpA'} screening: {n_total} residues")
+    label = {"pazf": "pAzF", "pbpa": "pBpA", "abu": "Abu"}[identity.id]
+    print(f"RANA {label} screening: {n_total} residues")
     print(f"Chain: {args.chain}")
     print(f"Scored: {n_scored}")
     print(f"Failed: {n_failed}")
+    if identity.id == "abu":
+        print(f"Incomplete: {int(status_counts.get('incomplete', 0))}")
     print(f"Skipped: {n_skipped}")
     print(f"Output: {args.output}")
     print(f"Metadata: {metadata_path}")

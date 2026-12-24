@@ -146,7 +146,7 @@ def build_ranked_table(
     """Build the shared structural table with an explicit ncAA policy."""
     from .chemistry import resolve_ncaa
     from .site_scan import scan_sites
-    from .site_ranking import rank_sites
+    from .site_ranking import rank_sites, validate_abu_classification
 
     identity = resolve_ncaa(ncaa)
     if identity.id == "pazf":
@@ -155,6 +155,9 @@ def build_ranked_table(
         return build_ranked_pazf_table(pdb_path, chain, functional_residues, seed,
                                        10.0 if low_clash_threshold is None else low_clash_threshold,
                                        0.5 if favorable_fraction is None else favorable_fraction)
+    if identity.id == "abu":
+        validate_abu_classification(low_clash_threshold, favorable_fraction)
+
     def scanner(atoms, **kwargs):
         return scan_sites(atoms, ncaa=identity.id, sampling=sampling, **kwargs)
     features = _build_feature_table(pdb_path, chain, functional_residues, seed, low_clash_threshold, _scanner=scanner)

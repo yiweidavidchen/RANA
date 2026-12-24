@@ -17,6 +17,7 @@ and local packing helps narrow the list of positions to test.
 | --- | --- | --- | --- |
 | **pAzF** (p-azido-L-phenylalanine) | [`4II`](https://www.rcsb.org/ligand/4II) | Phenyl ring with a para azide | 12 |
 | **pBpA** (p-benzoyl-L-phenylalanine) | [`PBF`](https://www.rcsb.org/ligand/PBF) | Benzophenone group | 48 unique states in `coarse` (default), 384 in `fine` |
+| **Abu** (L-alpha-aminobutyric acid) | [`ABA`](ncaa_site_rec/data/ncaa/ABA_NOTICE.md) | Ethyl side chain | 12 in `coarse`, 36 in `fine` (default), 360 in `reference` |
 
 pBpA uses a bundled, pinned PBF template. Its versioned grid retains the coarse
 conformations unchanged in the fine set, and both sets use the same χ1 sampling.
@@ -80,14 +81,20 @@ mkdir -p data/raw
 curl -fL https://files.rcsb.org/download/1L63.pdb -o data/raw/1L63.pdb
 ```
 
-Screen chain A with either ncAA using the same input:
+Screen chain A using the same input.
 
 ```bash
 rana rank --pdb data/raw/1L63.pdb --chain A --ncaa pazf --seed 42 --output data/processed/t4l_pazf_ranked.csv
 rana rank --pdb data/raw/1L63.pdb --chain A --ncaa pbpa --sampling coarse --output data/processed/t4l_pbpa_coarse.csv
+rana rank --pdb data/raw/1L63.pdb --chain A --ncaa abu --output data/processed/t4l_abu_fine.csv
 ```
 
-For pBpA, set `--sampling fine` to use the larger grid. If you already have
+For pBpA, set `--sampling fine` to use the larger grid. Abu also accepts the
+alias `ABA`. Its deterministic χ1 grid uses 30°, 10°, or 1° spacing for
+`coarse`, `fine`, or `reference`, respectively. The seed has no effect on
+this grid. Reference is a denser geometric sampling option.
+
+If you already have
 functional residue annotations, pass chain-qualified IDs such as
 `--functional-residues A:11,A:20` to add minimum Cα distances. The IDs are
 syntax examples, and the annotated residues must have Cα coordinates in
@@ -133,6 +140,14 @@ Rows with `status=skipped` or `status=failed` carry a diagnostic and
 `candidate_tier=not_evaluated`. If scoring stops short of the full pBpA
 conformer set, the output retains the expected and actual counts and failure
 details, without ranking the scored subset.
+
+Abu remains unclassified and rejects `--low-clash-threshold` and
+`--favorable-fraction`. Its site rank uses minimum overlap alone. Exact site
+ties share the minimum rank, and the first minimum in the sampling order
+determines the best conformer ID. SASA, RSA, and packing still describe the
+input structure. Classifications, low-clash fractions, and additional rank
+columns are blank or marked unclassified. Failed and incomplete sites retain
+conformer counts and diagnostics while leaving score summaries and ranks blank.
 
 ## Evaluation and computational examples
 
@@ -180,7 +195,7 @@ experimental prediction performance remains unvalidated.
 
 ## Roadmap
 
-RANA now supports fixed-structure screening for two ncAAs. Adding pBpA and
+RANA supports fixed-structure screening for pAzF, pBpA, and Abu. Adding pBpA and
 documenting its 1L63 sampling comparison and 7RSA smoke test completed M7.
 RANA remains research software under active development.
 

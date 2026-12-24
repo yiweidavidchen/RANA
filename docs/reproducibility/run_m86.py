@@ -111,7 +111,7 @@ def invoke(root, out, name, mode, args, expected):
     return result
 
 
-def run_side(root, out, manifest):
+def run_side(root, out, manifest, *, public_abu=False):
     out.mkdir()
     paths = {k: v["path"] for k, v in manifest.items()}
     jobs = {}
@@ -137,7 +137,10 @@ def run_side(root, out, manifest):
     rank("pbpa_classified", "backbone", "PBF", options=("--low-clash-threshold", "10", "--favorable-fraction", "0.5"))
     rank("pbpa_fraction_without_cutoff", "backbone", "pbpa", options=("--favorable-fraction", "0.5"), expected=1)
     rank("pazf_unsupported_sampling", "backbone", "pazf", options=("--sampling", "coarse"), expected=1)
-    rank("unsupported_aba", "backbone", "ABA", expected=1)
+    if public_abu:
+        rank("abu_selection", "backbone", "ABA")
+    else:
+        rank("unsupported_aba", "backbone", "ABA", expected=1)
     for name, args in (
         ("version", ["--version"]), ("help", ["--help"]), ("rank_help", ["rank", "--help"]),
         ("inspect", ["inspect", "--pdb", paths["mini"], "--functional-residues", "A:1,A:3",
@@ -226,7 +229,52 @@ def stripped_metadata(path):
     return data
 
 
-def compare_side_outputs(a, b, first, second):
+def expected_public_help(base, candidate):
+    """Require only the registered Abu changes to the rank help text."""
+    normalize = lambda text: " ".join(text.split())
+    expected = normalize(base)
+    for old, new in (
+        ("{coarse,fine}", "{coarse,fine,reference}"),
+        ("--ncaa NCAA --sampling", "--ncaa NCAA pAzF, pBpA, or Abu (ABA) --sampling"),
+        ("pBpA grid (default: coarse); unavailable for pAzF",
+         "pBpA: coarse (default) or fine. Abu: coarse, fine (default), or reference."),
+        ("(pAzF default: 10.0; pBpA: unset)", "(pAzF: 10.0; pBpA: unset; Abu: unavailable)"),
+        ("(pAzF default: 0.5; pBpA: unset)", "(pAzF: 0.5; pBpA: unset; Abu: unavailable)"),
+    ):
+        if old not in expected:
+            return False
+        expected = expected.replace(old, new)
+    return expected == normalize(candidate)
+
+
+def compare_pub_abu_selection(base, candidate, first, second):
+    """Check the deliberate replacement of unsupported ABA by default-fine Abu."""
+    old_error = (base / "unsupported_aba.stderr.txt").read_text(encoding="utf-8").strip()
+    csv_path = candidate / "abu_selection.csv"
+    meta_path = candidate / "abu_selection.metadata.json"
+    checks = {
+        "baseline_rejects_aba": first["unsupported_aba"]["exit"] == 1
+        and old_error == "RANA currently supports pAzF / AzF / 4II and pBpA / Bpa / PBF only."
+        and not (base / "unsupported_aba.csv").exists()
+        and not (base / "unsupported_aba.metadata.json").exists(),
+        "candidate_scores_aba": second["abu_selection"]["exit"] == 0
+        and csv_path.is_file() and meta_path.is_file(),
+    }
+    if checks["candidate_scores_aba"]:
+        _, rows = read_csv(csv_path)
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        checks["candidate_default_fine"] = (
+            len(rows) == 1 and rows[0]["status"] == "scored"
+            and rows[0]["n_conformers_expected"] == rows[0]["n_conformers_scored"] == "36"
+            and rows[0]["candidate_tier"] == "not_classified"
+            and len(scores(rows)[0]) == 36 and meta["configuration"]["ncaa_canonical"] == "abu"
+            and meta["configuration"]["ccd"] == "ABA" and meta["sampling"]["resolution"] == "fine"
+            and meta["output"]["csv_sha256"] == digest(csv_path)
+        )
+    return checks
+
+
+def compare_side_outputs(a, b, first, second, *, public_abu=False):
     results = {}
     issues = []
     scope = {name: (sites, states) for name, _, _, _, sites, states in PROTEINS}
@@ -236,12 +284,33 @@ def compare_side_outputs(a, b, first, second):
         "pbpa_cutoff_only": {"scored": 1}, "pbpa_classified": {"scored": 1},
     }
     for name, job in first.items():
+        if public_abu and name == "unsupported_aba":
+            checks = compare_pub_abu_selection(a, b, first, second)
+            results["public_aba_selection"] = {"checks": checks, "expected_interface_change": True}
+            issues.extend(f"public_aba_selection: {check}" for check, ok in checks.items() if not ok)
+            continue
         checks, detail = {}, {}
         checks["exit"] = job["exit"] == second[name]["exit"] == job["expected_exit"]
         for stream in ("stdout", "stderr"):
             log = f"{name}.{stream}.txt"
             checks[stream] = (a / log).read_bytes().replace(str(a).encode(), b"<run>") == (
                 b / log).read_bytes().replace(str(b).encode(), b"<run>")
+        if public_abu and name == "rank_help":
+            checks.pop("stdout")
+            checks["expected_public_help"] = expected_public_help(
+                (a / "rank_help.stdout.txt").read_text(encoding="utf-8"),
+                (b / "rank_help.stdout.txt").read_text(encoding="utf-8"),
+            )
+            detail["expected_interface_change"] = True
+        if public_abu and name == "pazf_unsupported_sampling":
+            checks.pop("stderr")
+            checks["expected_sampling_diagnostic"] = (
+                (a / "pazf_unsupported_sampling.stderr.txt").read_text(encoding="utf-8").strip()
+                == "--sampling coarse/fine applies to pBpA only."
+                and (b / "pazf_unsupported_sampling.stderr.txt").read_text(encoding="utf-8").strip()
+                == "--sampling is unavailable for pAzF."
+            )
+            detail["expected_interface_change"] = True
         csv_a, csv_b = a / f"{name}.csv", b / f"{name}.csv"
         checks["csv_presence"] = csv_a.is_file() == csv_b.is_file() == (
             name in scope or name in diagnostic_status or name == "inspect")
@@ -310,7 +379,9 @@ def compare_saved(output):
     runs = [json.loads((d / "execution.json").read_text(encoding="utf-8")) for d in (a, b)]
     if [run["commit"] for run in runs] != [plan["release"], plan["candidate"]]:
         raise ValueError("Captured commits disagree with preflight")
-    results, issues = compare_side_outputs(a, b, runs[0]["jobs"], runs[1]["jobs"])
+    results, issues = compare_side_outputs(
+        a, b, runs[0]["jobs"], runs[1]["jobs"], public_abu=plan.get("public_abu", False),
+    )
     write_json(output / "comparison.json", {
         "exact": not issues, "issues": issues, "cases": results,
         "baseline_sha256": file_hashes(a), "candidate_sha256": file_hashes(b),
@@ -327,6 +398,8 @@ def main():
     parser.add_argument("--input-root", type=Path, help="Root holding the verified local legacy inputs")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--compare-only", action="store_true", help="Compare existing completed captures")
+    parser.add_argument("--public-abu", action="store_true",
+                        help="Verify expected Abu interface changes on an uncommitted integration candidate")
     opts = parser.parse_args()
     if opts.compare_only:
         return compare_saved(opts.output.resolve())
@@ -337,7 +410,9 @@ def main():
         raise ValueError("Baseline must be an isolated v0.1.0 release worktree")
     if git(ROOT, "rev-parse", "HEAD") != opts.candidate_commit:
         raise ValueError("Candidate commit mismatch")
-    if any(git(p, "status", "--porcelain", "--untracked-files=no") for p in (baseline, ROOT)):
+    if git(baseline, "status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("The frozen baseline worktree must be clean")
+    if not opts.public_abu and git(ROOT, "status", "--porcelain", "--untracked-files=no"):
         raise ValueError("Tracked changes must be checkpointed before comparison")
     if digest(baseline / "configs/2fg8_assembly1.json") != digest(ROOT / "configs/2fg8_assembly1.json"):
         raise ValueError("Ferritin preparation profile differs between worktrees")
@@ -345,6 +420,7 @@ def main():
     manifest = matrices(opts.input_root.resolve(), output)
     plan = {
         "release": RELEASE, "candidate": opts.candidate_commit, "inputs": manifest, "protein_jobs": PROTEINS,
+        "public_abu": opts.public_abu,
         "comparison": "exact; relative differences use nonzero baseline magnitude",
         "software": {"python": platform.python_version(), "platform": platform.platform(), "executable": sys.executable,
                      **{name: version(name) for name in ("numpy", "pandas", "biopython", "rdkit", "pytest")}},
@@ -353,7 +429,7 @@ def main():
     write_json(output / "preflight.json", plan)
     a, b = output / "baseline", output / "candidate"
     run_side(baseline, a, manifest)
-    run_side(ROOT, b, manifest)
+    run_side(ROOT, b, manifest, public_abu=opts.public_abu)
     return compare_saved(output)
 
 

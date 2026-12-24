@@ -45,6 +45,52 @@ def get_git_revision() -> dict:
             "tracked_worktree_modified": None,
         }
 
+def _add_abu_metadata(metadata: dict, result: pd.DataFrame, sampling: str | None) -> None:
+    """Describe the resolved Abu grid and scoring policy using the scored template."""
+    from dataclasses import asdict
+
+    import numpy as np
+
+    from ncaa_site_rec import __version__
+    from ncaa_site_rec.features.aba import ABA_TEMPLATE, load_aba_template
+    from ncaa_site_rec.features.aba_geometry import ABA_DEFAULT_SAMPLING, ABA_SAMPLING_STEPS, sample_aba
+    from ncaa_site_rec.features.aba_scoring import INTERNAL_FILTER
+    from ncaa_site_rec.features.chemistry import atom_names
+
+    resolution = ABA_DEFAULT_SAMPLING if sampling is None else sampling
+    template = load_aba_template()
+    library = sample_aba(resolution)
+    ideal = template.GetConformer().GetPositions().astype("<f8")
+    coordinates = np.stack([state.molecule.GetConformer().GetPositions() for state in library]).astype("<f8")
+    metadata["software"]["versions"]["rana"] = __version__
+    metadata["template"] = {
+        **asdict(ABA_TEMPLATE), "ccd": ABA_TEMPLATE.identity.ccd,
+        "representation": "neutral free-amino-acid CCD ideal coordinates",
+        "atom_name_to_index": atom_names(template),
+        "coordinate_sha256": hashlib.sha256(ideal.tobytes()).hexdigest(),
+    }
+    metadata["sampling"].update(
+        method="discrete_chi1_grid", policy_version="aba-chi1-uniform-v1",
+        resolution=resolution, spacing_deg=ABA_SAMPLING_STEPS[resolution], interval_deg="[-180, 180)",
+        seed_used=False, deduplication="none", expected_count=len(library),
+        n_conformers_scored_observed=sorted(int(x) for x in result["n_conformers_scored"].unique()),
+        coordinate_sha256=hashlib.sha256(coordinates.tobytes()).hexdigest(),
+        conformer_order=[{"id": state.id, "angles_deg": {"chi1": state.chi1_deg}} for state in library],
+    )
+    metadata["scoring"] = {
+        "policy": "aba-heavy-atom-overlap-v1", "units": "angstrom squared",
+        "formula": "sum(max(0, radius_i + radius_j - distance_ij)**2)",
+        "radii_angstrom": {"C": 1.70, "N": 1.55, "O": 1.52, "S": 1.80},
+        "scored_atoms": list(ABA_TEMPLATE.sidechain_heavy),
+        "environment": "first PDB model; standard protein residues across supplied chains; exclude H and D",
+        "target_environment_atoms": ["N", "C", "O", "OXT"],
+        "pair_exclusions": ["CB to target N", "CB to target C"],
+        "internal_filter": INTERNAL_FILTER, "eligible_internal_pairs": 0,
+        "ranking": "complete sites only; ascending minimum; exact ties share minimum rank",
+        "best_conformer_tie_break": "first in ascending grid order",
+    }
+
+
 def build_run_metadata(
     *,
     pdb_path: str | Path,
@@ -117,7 +163,9 @@ def build_run_metadata(
     metadata["software"]["source_sha256"] = {
         str(path.relative_to(package_root)).replace("\\", "/"): sha256_file(path)
         for path in sorted(package_root.rglob("*.py"))}
-    if identity.id == "pbpa":
+    if identity.id == "abu":
+        _add_abu_metadata(metadata, result, sampling)
+    elif identity.id == "pbpa":
         from ncaa_site_rec.features.pbpa import sample_pbpa, POLICY_VERSION
         metadata["template"] = pbf_provenance()
         try:
@@ -138,6 +186,9 @@ def build_run_metadata(
     metadata["classification_policy"] = {"cutoff": low_clash_threshold, "favorable_fraction": favorable_fraction,
         "fraction_defined": low_clash_threshold is not None,
         "tiers_configured": low_clash_threshold is not None and favorable_fraction is not None}
+    if identity.id == "abu":
+        metadata["classification_policy"]["status"] = "not_configured"
+        metadata["results"]["classification_status_counts"] = result["classification_status"].value_counts().to_dict()
     return metadata
 
 

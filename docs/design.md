@@ -1,8 +1,7 @@
 # RANA design and implementation status
 
-This document describes the RANA `0.1.0` pipeline, including the M7
-production implementation. pAzF and pBpA are supported by the
-production pipeline. The active CLI and its tests,
+This document describes the RANA pipeline through M8.7. The public CLI
+supports pAzF, pBpA, and Abu. The active CLI and its tests,
 rather than historical design sketches, define current behavior. RANA screens
 fixed-structure **geometric accommodation**; it has not demonstrated
 predictive validity for incorporation, expression, retained function, stability,
@@ -22,8 +21,8 @@ PDB first model, standard amino acids, all supplied protein chains
     -> residue-ordered CSV and JSON run metadata
 ```
 
-The pBpA branch uses `build_ranked_table`, the shared structural-feature builder,
-`scan_sites` and `rank_sites`. Its fixed library and optional classification are
+The pBpA and Abu branches use `build_ranked_table`, the shared structural-feature
+builder, `scan_sites` and `rank_sites`. Their sampling and classification policies are
 described below. There is no composite score, functional exclusion gate, structural veto, or
 objective-specific scoring in this path. Rows are sorted in ascending order by
 chain ID, residue number, and insertion code, matching `build_pazf_feature_table`.
@@ -32,7 +31,7 @@ The CSV is not sorted by a single overall recommendation rank.
 ### Inputs and structure handling
 
 - Required CLI arguments: `--pdb`, `--ncaa`, and `--output`.
-- Supported aliases: `pazf`/`azf`/`4ii` and `pbpa`/`bpa`/`pbf` (case insensitive).
+- Supported aliases are `pazf`/`azf`/`4ii`, `pbpa`/`bpa`/`pbf`, and `abu`/`aba` (case insensitive).
 - Defaults: chain `A`, seed `42`; pAzF retains cutoff `10.0` and favorable fraction
   `0.5`. pBpA defaults to coarse and has neither classification parameter implicitly
   configured. Its deterministic CCD geometry does not consume the supplied seed.
@@ -281,7 +280,7 @@ Exploratory probe scripts remain local review material, not runtime or case
 reproduction dependencies. The packaged CCD attribution is in
 [PBF_NOTICE.md](../ncaa_site_rec/data/ncaa/PBF_NOTICE.md).
 
-## M8.1 internal ABA template
+## M8 Abu template and public screening
 
 `ncaa_site_rec.features.aba.ABA_TEMPLATE` describes the pinned CCD template for
 L-alpha-aminobutyric acid (Abu, CCD ABA). It composes `ChemicalIdentity` with
@@ -297,10 +296,23 @@ are N, CA, C, and O. The free template also contains OXT and explicit hydrogens,
 including the terminal leaving atoms H2 and HXT. The modeled side-chain
 heavy-atom set is CB and CG. The only named torsion is chi1 (N–CA–CB–CG).
 
-Abu is available to internal template consumers in M8.1. The public
-`rana rank` registry supports pAzF and pBpA. The template contract contains no
-sampling grid, scoring rules, or classification thresholds. See the
-[ABA data notice](../ncaa_site_rec/data/ncaa/ABA_NOTICE.md) for source and attribution.
+Public Abu screening defaults to `fine` (36 states) and accepts `coarse`
+(12) and `reference` (360) over the half-open χ1 interval [−180°, 180°).
+The deterministic grid ignores the seed and applies no deduplication. The
+reference grid increases geometric sampling resolution. The verified CB/CG
+overlap scorer masks CB contacts with the target N and C. Internal clash
+filtering is inapplicable because there are zero eligible internal pairs.
+
+Abu uses minimum-overlap steric ranking alone, with exact ties sharing rank.
+Incomplete and failed sites retain conformer counts and diagnostics. Score
+summaries and ranks are withheld. Classification options are rejected, and
+complete sites are unclassified. Public screening uses the standard-residue
+PDB parser. The BPTI validation reader remains separate.
+
+The sidecar records the pinned ABA hash, ideal and ordered grid coordinate
+hashes (little-endian float64 in template atom order), conformer IDs,
+sampling resolution, scoring exclusions, and classification status. See the
+[ABA data notice](../ncaa_site_rec/data/ncaa/ABA_NOTICE.md) for attribution.
 
 ## Future research and release decisions
 

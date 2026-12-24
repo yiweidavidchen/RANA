@@ -1,4 +1,4 @@
-"""Explicit identities for the two supported ncAAs; no plugin discovery."""
+"""Explicit identities for the supported ncAAs."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -22,6 +22,7 @@ class ChemicalIdentity:
 
 PAZF = ChemicalIdentity("pazf", "p-azido-L-phenylalanine", "4II", ("pazf", "azf", "4ii"))
 PBPA = ChemicalIdentity("pbpa", "p-benzoyl-L-phenylalanine", "PBF", ("pbpa", "bpa", "pbf"))
+ABU = ChemicalIdentity("abu", "L-alpha-aminobutyric acid", "ABA", ("abu", "aba"))
 PBF_SHA256 = "e24ce736f55499833298c0afb54b91ce0f583f48f6e335892cb6b047cb8d931b"
 PBF_SOURCE = "https://files.rcsb.org/ligands/view/PBF.cif"
 PBF_INCHIKEY = "TVIDEEHSOPHZBR-AWEZNQCLSA-N"
@@ -38,10 +39,10 @@ PBPA_TORSIONS = {
 
 def resolve_ncaa(value: str) -> ChemicalIdentity:
     """Normalize a supported alias, retaining raw user input at the caller."""
-    for identity in (PAZF, PBPA):
+    for identity in (PAZF, PBPA, ABU):
         if value.lower() in identity.aliases:
             return identity
-    raise ValueError("RANA currently supports pAzF / AzF / 4II and pBpA / Bpa / PBF only.")
+    raise ValueError("RANA currently supports pAzF / AzF / 4II, pBpA / Bpa / PBF, and Abu / ABA.")
 
 
 def atom_names(mol: Chem.Mol) -> dict[str, int]:

@@ -1,4 +1,4 @@
-"""Research-only template for L-alpha-aminobutyric acid (CCD ABA)."""
+"""Pinned template for L-alpha-aminobutyric acid (CCD ABA)."""
 from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
@@ -9,7 +9,7 @@ import numpy as np
 from Bio.PDB.MMCIF2Dict import MMCIF2Dict
 from rdkit import Chem
 
-from .chemistry import ChemicalIdentity, atom_names
+from .chemistry import ABU, ChemicalIdentity, atom_names
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class CcdTemplate:
 
 
 ABA_TEMPLATE = CcdTemplate(
-    identity=ChemicalIdentity("abu", "L-alpha-aminobutyric acid", "ABA", ("abu", "aba")),
+    identity=ABU,
     resource="data/ncaa/ABA.cif",
     source_url="https://files.rcsb.org/ligands/view/ABA.cif",
     retrieved_date="2026-12-23",

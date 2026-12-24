@@ -1,7 +1,7 @@
 # Abu geometry studies
 
 These research entry points use the pinned ABA template and the existing 12,
-36, and 360 state grids. The public RANA CLI continues to support pAzF and pBpA.
+36, and 360 state grids. Public Abu screening uses `rana rank --ncaa abu` and defaults to the fine grid.
 
 ## M8.3 T4 lysozyme sampling sensitivity
 
