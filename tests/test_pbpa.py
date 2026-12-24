@@ -229,7 +229,7 @@ def test_cli_fine_and_policy_rejections(tmp_path):
     assert pd.read_csv(output).n_rotamers.iloc[0]==384
     with pytest.raises(SystemExit,match="requires an explicit"):
         main(["rank","--pdb",str(pdb),"--ncaa","pbpa","--favorable-fraction",".5","--output",str(output)])
-    with pytest.raises(SystemExit,match="pBpA only"):
+    with pytest.raises(SystemExit,match="unavailable for pAzF"):
         main(["rank","--pdb",str(pdb),"--ncaa","pazf","--sampling","coarse","--output",str(output)])
     with pytest.raises(ValueError,match="explicit"):
         rank_sites(pd.DataFrame(),"pbpa",None,.5)

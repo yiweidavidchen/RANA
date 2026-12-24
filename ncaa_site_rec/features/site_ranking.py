@@ -99,6 +99,13 @@ def rank_pazf_sites(
     return result
 
 
+def validate_abu_classification(low_clash_threshold: float | None,
+                                favorable_fraction: float | None) -> None:
+    """Reject classification settings for the unclassified Abu policy."""
+    if low_clash_threshold is not None or favorable_fraction is not None:
+        raise ValueError("Abu is unclassified. Omit --low-clash-threshold and --favorable-fraction.")
+
+
 def rank_sites(feature_df: pd.DataFrame, ncaa: str = "pazf", low_clash_threshold: float | None = None,
                favorable_fraction: float | None = None) -> pd.DataFrame:
     """Keep scoring completeness separate from an optional classification policy."""
@@ -107,6 +114,20 @@ def rank_sites(feature_df: pd.DataFrame, ncaa: str = "pazf", low_clash_threshold
     if identity.id == "pazf":
         return rank_pazf_sites(feature_df, 10.0 if low_clash_threshold is None else low_clash_threshold,
                               0.5 if favorable_fraction is None else favorable_fraction)
+    if identity.id == "abu":
+        validate_abu_classification(low_clash_threshold, favorable_fraction)
+        result = feature_df.copy()
+        scored = result.status.eq("scored")
+        result["steric_rank"] = result.min_steric_score.where(scored).rank(method="min")
+        result["rsa_rank"] = np.nan
+        result["rotamer_robustness_rank"] = np.nan
+        result["special_residue_flag"] = result.residue_name.map({
+            "GLY": "glycine_backbone_caution", "PRO": "proline_backbone_caution",
+        }).fillna("")
+        result["classification_status"] = np.where(scored, "not_configured", "not_scored")
+        result["candidate_tier"] = np.where(scored, "not_classified", "not_evaluated")
+        result["ranking_reason"] = np.where(scored, "Abu classification is unavailable", "Site not evaluated")
+        return result
     if low_clash_threshold is not None and (not np.isfinite(low_clash_threshold) or low_clash_threshold < 0):
         raise ValueError("low_clash_threshold must be finite and >= 0")
     if favorable_fraction is not None and (not np.isfinite(favorable_fraction) or not 0 < favorable_fraction <= 1):

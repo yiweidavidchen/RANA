@@ -1,13 +1,10 @@
 # Reading the M5 retrospective pilots
 
-## What M5 asks
-
-M5 asks how RANA's fixed-structure pAzF geometric screening relates to selected
-published experimental observations. It provides a small retrospective pilot
-for researchers considering sites for ncAA substitution. The observations were
-already known during curation; this is neither a preregistered study nor an
-independent test set. This guide is a later interpretation of the preserved
-evidence, not a replacement for it or a plan written before scanning.
+These pilots compare fixed-structure pAzF screening with a small set of
+published observations. The observations were known during curation, so the
+analysis is retrospective. The frozen plans and tables preserve the original
+record. [Evidence index](README.md) ·
+[Current computational studies](../reproducibility/index.md)
 
 The two cases address different endpoints. T4 lysozyme (T4L) measures changes
 in melting temperature, whereas human ferritin light chain measures fluorophore
@@ -96,8 +93,8 @@ I5 has 57% reported conjugation despite zero low-clash assembly rotamers and an
 unfavorable tier; L155 has 18% with the same geometric classification. These
 disagreements remain visible. Monomer results do not replace assembly results
 to improve agreement. Neither cage access by the conjugation reagent nor
-reaction kinetics is predicted. The authors' exact PDB and complete fusion
-construct remain unconfirmed; 2FG8 is a selected computational reference, not confirmed as the authors’ exact input.
+reaction kinetics is predicted. 2FG8 is the computational reference. The authors' exact PDB and full fusion
+construct remain unconfirmed.
 
 ## Reading order and strength of evidence
 

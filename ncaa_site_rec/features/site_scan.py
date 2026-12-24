@@ -160,12 +160,47 @@ def scan_pazf_sites(
 )
 
 
+def _scan_abu(atom_df: pd.DataFrame, chain: str, sampling: str | None,
+              candidate_residues: list[int] | None) -> pd.DataFrame:
+    """Project Abu results into the public scan schema without partial aggregates."""
+    from .aba_geometry import ABA_DEFAULT_SAMPLING
+    from .aba_scoring import scan_aba_sites
+
+    sites, states, _ = scan_aba_sites(
+        atom_df, chain, ABA_DEFAULT_SAMPLING if sampling is None else sampling, candidate_residues
+    )
+    keys = ["chain", "residue_number", "insertion_code", "residue_name"]
+    by_site = {
+        key: frame.to_dict("records")
+        for key, frame in states.groupby(keys, sort=False)
+    }
+    rows = []
+    for site in sites.to_dict("records"):
+        conformers = by_site.get(tuple(site[key] for key in keys), [])
+        failures = [{"id": state["conformer_id"], "reason": state["reason"]}
+                    for state in conformers if state["reason"]]
+        site.update(n_rotamers=site["n_conformers_expected"], conformer_failures=failures)
+        if site["status"] == "complete":
+            best = next(state for state in conformers if state["conformer_id"] == site["best_conformer_id"])
+            site.update(
+                status="scored", best_chi1=best["chi1_deg"],
+                conformer_ids=[state["conformer_id"] for state in conformers],
+                rotamer_scores=[state["steric_score"] for state in conformers],
+            )
+        rows.append(site)
+    columns = SCAN_RESULT_COLUMNS + [
+        "n_conformers_expected", "n_conformers_scored", "conformer_failures",
+        "best_conformer_id", "conformer_ids", "classification_status",
+    ]
+    return pd.DataFrame(rows, columns=columns)
+
+
 def scan_sites(
     atom_df: pd.DataFrame, chain: str = "A", ncaa: str = "pazf", seed: int = 42,
     low_clash_threshold: float | None = None, candidate_residues: list[int] | None = None,
     sampling: str | None = None,
 ) -> pd.DataFrame:
-    """Dispatch two explicit ncAAs; pAzF keeps its legacy schema and behavior."""
+    """Dispatch the site scorer for the selected ncAA."""
     from .chemistry import resolve_ncaa
     from .pbpa import score_pbpa_site, sample_pbpa
 
@@ -174,6 +209,11 @@ def scan_sites(
         if sampling is not None:
             raise ValueError("coarse/fine sampling applies to pBpA only")
         return scan_pazf_sites(atom_df, chain, seed, 10.0 if low_clash_threshold is None else low_clash_threshold, candidate_residues)
+    if identity.id == "abu":
+        from .site_ranking import validate_abu_classification
+
+        validate_abu_classification(low_clash_threshold, None)
+        return _scan_abu(atom_df, chain, sampling, candidate_residues)
     if low_clash_threshold is not None and (not np.isfinite(low_clash_threshold) or low_clash_threshold < 0):
         raise ValueError("low_clash_threshold must be finite and nonnegative")
     if sampling not in {None, "coarse", "fine"}:
