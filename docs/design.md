@@ -1,11 +1,23 @@
 # RANA design and implementation status
 
-This document describes the RANA pipeline through M8.7. The public CLI
-supports pAzF, pBpA, and Abu. The active CLI and its tests,
-rather than historical design sketches, define current behavior. RANA screens
-fixed-structure **geometric accommodation**; it has not demonstrated
-predictive validity for incorporation, expression, retained function, stability,
-or labeling efficiency.
+RANA screens fixed-structure geometric accommodation of pAzF, pBpA, and Abu.
+The public CLI and tests specify the current implementation. Historical design
+proposals are identified below. Experimental prediction of incorporation,
+expression, retained function, stability, and labeling efficiency remains
+unvalidated.
+
+## Scientific scope
+
+RANA's core scope is the chemical, conformational, and structural compatibility
+of amino acid substitutions within protein environments, independently of the
+experimental route used to introduce them. Cellular uptake, membrane transport,
+metabolic availability, aminoacylation, translational incorporation efficiency,
+and ncAA manufacturing are outside that scope.
+
+Future work within this scope could examine additional structural constraints,
+molecular interactions, energetics, and stability. v0.2.0 provides
+fixed-structure geometric screening and site descriptors. It does not implement
+those broader analyses.
 
 ## Implemented pipeline
 
@@ -26,16 +38,15 @@ builder, `scan_sites` and `rank_sites`. Their sampling and classification polici
 described below. There is no composite score, functional exclusion gate, structural veto, or
 objective-specific scoring in this path. Rows are sorted in ascending order by
 chain ID, residue number, and insertion code, matching `build_pazf_feature_table`.
-The CSV is not sorted by a single overall recommendation rank.
 
 ### Inputs and structure handling
 
 - Required CLI arguments: `--pdb`, `--ncaa`, and `--output`.
 - Supported aliases are `pazf`/`azf`/`4ii`, `pbpa`/`bpa`/`pbf`, and `abu`/`aba` (case insensitive).
-- Defaults: chain `A`, seed `42`; pAzF retains cutoff `10.0` and favorable fraction
+- The defaults are chain `A` and seed `42`. pAzF uses cutoff `10.0` and favorable fraction
   `0.5`. pBpA defaults to coarse and has neither classification parameter implicitly
-  configured. Its deterministic CCD geometry does not consume the supplied seed.
-  No catalytic or binding-site annotation is required.
+  configured. Abu defaults to fine and remains unclassified.
+  The pBpA and Abu grids are deterministic and ignore the seed.
 - `--functional-residues A:11,A:20,A:10B` optionally supplies chain-qualified
   residue numbers with insertion codes. In `rank`, these must occur in the
   selected chain and have C-alpha coordinates; other-chain annotations are
@@ -115,8 +126,8 @@ mean and median, best sampled chi1/chi2, and low-clash fraction.
 ### Ranks and tiers
 
 [`site_ranking.py`](../ncaa_site_rec/features/site_ranking.py) ranks scored
-sites independently by minimum steric score ascending, RSA descending, and
-low-clash fraction descending. Ties receive the minimum shared rank
+pAzF and pBpA sites by minimum steric score and RSA, with a separate low-clash
+fraction rank when defined. Abu ranks sites by minimum steric score alone. Ties receive the minimum shared rank
 (`1, 1, 3`, for example). Missing values remain unranked.
 
 With threshold `T = 10.0` and favorable fraction `F = 0.5`:
@@ -173,7 +184,7 @@ Presence of these modules does not mean these features are implemented.
 
 ## M7 production policy: pBpA
 
-The second supported ncAA is p-benzoyl-L-phenylalanine (pBpA/Bpa), CCD PBF. The
+pBpA is p-benzoyl-L-phenylalanine, CCD PBF. The
 [official CCD](https://files.rcsb.org/ligands/view/PBF.cif) defines a neutral
 free-amino-acid template with CA stereochemistry S and InChIKey
 `TVIDEEHSOPHZBR-AWEZNQCLSA-N`. `chemistry.py` loads the pinned official CIF
@@ -273,8 +284,9 @@ evidence remains read-only; new regression outputs require separate locations.
 The minimal chemistry/sampling module and compatible scan/feature/ranking/CLI
 integration are implemented. The legacy pAzF generator and scorer are unchanged.
 The 1L63 full-chain coarse/fine application and 7RSA coarse smoke test are complete;
-see the [finite case and reproduction](computational_cases/pbpa/README.md). A literature
-pilot is conditional and is not required to complete M7. Earlier probe records
+see the [finite case and reproduction](computational_cases/pbpa/README.md).
+The published v0.1.0 release included this pBpA support. The literature pilot
+was outside that release. Earlier probe records
 describe feasibility-stage execution, not additional production applications.
 Exploratory probe scripts remain local review material, not runtime or case
 reproduction dependencies. The packaged CCD attribution is in
@@ -311,7 +323,9 @@ PDB parser. The BPTI validation reader remains separate.
 
 The sidecar records the pinned ABA hash, ideal and ordered grid coordinate
 hashes (little-endian float64 in template atom order), conformer IDs,
-sampling resolution, scoring exclusions, and classification status. See the
+sampling resolution, scoring exclusions, and classification status. Named
+atom roles and torsions give future residue implementations a defined place
+to describe geometry while keeping sampling and scoring separate. See the
 [ABA data notice](../ncaa_site_rec/data/ncaa/ABA_NOTICE.md) for attribution.
 
 ## Future research and release decisions
@@ -324,9 +338,9 @@ sampling resolution, scoring exclusions, and classification status. See the
 - M6 completed residue-identity repair, pinned 2FG8 preparation/reproduction,
   T4L reference sensitivity and a BglB computational case; see the
   [M6 summary](m6_summary.md). Historical plans do not supersede these results.
-- M7 has minimal pBpA production support, a versioned geometric policy, the
-  1L63 coarse/fine case and 7RSA coarse smoke run, ready for closeout review.
-  No experimental validation or conformational completeness is claimed.
+- M7 shipped initial pBpA support in [v0.1.0](https://github.com/yiweidavidchen/RANA/releases/tag/v0.1.0),
+  with a versioned geometric policy, the 1L63 coarse/fine case, and a 7RSA coarse
+  smoke run. These checks addressed software and geometric behavior.
 - Later work may address functional/disulfide constraints, reactive-handle
   accessibility, additional ncAAs, energetic/ensemble methods, experimental
   validation, and potentially ML. These are research directions, not release
@@ -343,8 +357,6 @@ decision.
 
 ### Mandatory M8 public-release review
 
-Before the M8 public release, require scientific editorial review and
-documentation humanization of the root README, design documentation,
-computational-case reports, and release notes. Preserve numerical evidence,
-reproducibility details, citations, and scientific qualifications throughout
-that stage. Schedule it for separate authorization.
+The v0.2.0 candidate includes the required editorial pass on the README,
+design, case reports, and release notes. The maintainer reviews the candidate
+before any public release. [Release notes](releases/v0.2.0.md)

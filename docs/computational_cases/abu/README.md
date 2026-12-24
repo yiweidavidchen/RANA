@@ -1,133 +1,116 @@
 # Abu geometry studies
 
-These research entry points use the pinned ABA template and the existing 12,
-36, and 360 state grids. Public Abu screening uses `rana rank --ncaa abu` and defaults to the fine grid.
+Abu extends fixed-backbone screening from aromatic side chains to an ethyl
+side chain. Its only modeled side-chain torsion is χ1. The 12-, 36-, and
+360-state grids keep the template and target geometry fixed while varying
+angular resolution. Public screening defaults to the 36-state grid.
 
-## M8.3 T4 lysozyme sampling sensitivity
+## Sampling sensitivity in T4 lysozyme
 
-The independent analysis of the archived 1L63 chain A results found Spearman
-correlations of 0.988401 (coarse/fine), 0.998547 (fine/reference), and 0.981828
-(coarse/reference). Top-10 membership matched in all three comparisons. Top-20
-overlap was 19, 20, and 19 sites, respectively. Direct calculation from the
-saved score columns with average ranks for exact ties gives 0.988396, 0.998546,
-and 0.981819, respectively. Both summaries support the same interpretation.
+The 1L63 chain A scan completed all 162 sites at each resolution. All three
+grids shared the same ten top-ranked sites. The top-20 lists shared 19 sites
+for coarse versus fine, 20 for fine versus reference, and 19 for coarse versus
+reference. Spearman ρ was **0.988396**, **0.998546**, and **0.981819**,
+respectively. These correlations use the full-precision site minima, assign
+average ranks to exact ties, and correlate those ranks. Top lists use the
+inclusive minimum-rank cutoff from the screening output.
 
-Global rank correlation and top-list overlap can stay high while individual site
-ranks move substantially. The largest coarse-to-reference move was Pro143,
-from rank 110 to 22, with the sampled minimum decreasing from 0.064224 to
-0.004165 Å². This observation describes steric sensitivity to grid spacing on
-the fixed reference. It supplies no experimental evidence about mutational
-tolerance and prompted no change to the grid, scoring, or ranking policy.
+The global agreement leaves room for large changes at individual sites. Pro143
+moved from rank 110 to 22 between the coarse and reference grids as its sampled
+minimum dropped from 0.064224 to 0.004165 Å². The median site minimum moved from
+0.03165 to 0.03062 to 0.03041 Å² across the three grids. Two sites had exact-zero
+minima at every resolution. These are resolution effects on a fixed structure.
 
-## M8.4 BPTI native-backbone reconstruction
+## Reconstruction on observed BPTI backbones
 
-The deposited 1.70 Å X-ray structures all contain a 223-residue S195A rat
-trypsin chain (label and author A) and a 56-residue BPTI chain (label and author
-B). Every deposited protein residue has coordinate records, and each entry has
-one deposited model. 1YKT contains the canonical BPTI control and supplies
-provenance only. The two related synthetic analogues contain polymer ABA at
-B5, B30, B51, and B55. 1YLD also carries K26P and A27D. The mutation text uses
-the shorthand ABU, while the chemical and polymer records identify CCD ABA
-as L-peptide linking. The eight ABA sites have blank insertion/alternate
-identifiers, unit occupancy, and the five atoms required for reconstruction.
-The trypsin insertion codes are retained. [Study](https://pubmed.ncbi.nlm.nih.gov/18054043/) ·
-[1YKT](https://www.rcsb.org/structure/1YKT) · [1YLC](https://www.rcsb.org/structure/1YLC) ·
-[1YLD](https://www.rcsb.org/structure/1YLD)
+The 1.70 Å deposits 1YLC and 1YLD are related synthetic BPTI analogues bound to
+S195A rat trypsin. Each has polymer ABA at B5, B30, B51, and B55. The 1YLD
+analogue also carries K26P and A27D. All eight ABA sites have unit occupancy,
+blank alternate and insertion identifiers, and the atoms needed for
+reconstruction. Each entry has one deposited model with 223 trypsin residues
+(chain A) and 56 BPTI residues (chain B). The mutation annotation uses the
+shorthand ABU for residues recorded in the chemical and polymer tables as
+CCD ABA. The study reports a B14–B38 disulfide in both analogues. The 1YLC
+connection table omits it, and the deposited sulfur atoms are 2.027 Å apart.
+The reconstruction uses the coordinates as deposited.
+[Primary study](https://pubmed.ncbi.nlm.nih.gov/18054043/) ·
+[1YLC](https://www.rcsb.org/structure/1YLC) · [1YLD](https://www.rcsb.org/structure/1YLD)
 
-The 1YLC connection table omits the B14–B38 disulfide described by the study.
-The 1YLC deposited Sγ coordinates are 2.027 Å apart. The analysis uses the
-deposited coordinates and retains the reported connection-table discrepancy.
-The CB exclusion rule does not use that disulfide annotation.
+The validation reader retains both protein chains and the other ABA residues.
+It selects one alternate conformation per residue by highest mean occupancy,
+breaks exact occupancy ties by lexical alternate identifier, and retains
+compatible blank records. These deposits required no alternate selection.
+The same protein environment and pair exclusions score the deposited and
+sampled CB/CG coordinates. Reconstruction holds the observed N, CA, and C
+fixed. RMSD compares the two named heavy atoms directly in the deposited frame.
 
-The reader recognizes polymer membership through the label chain, entity,
-sequence, and chemical-component records. It retains both deposited protein
-chains and other ABA residues as context and removes water and nonpolymer
-components. The residue-wide altloc rule selects the highest mean occupancy
-among labeled atom records, breaking exact ties by lexical altloc ID and
-retaining compatible blank records. No residue required altloc selection in
-these deposits. The observed target CB and CG remain available for comparison.
-Observed and sampled CB/CG scores use the same environment, excluding the
-original target side chain and CA and masking CB contacts only with the target
-N and C.
+| States | Median best-geometric RMSD (Å) | Median RMSD of minimum-overlap pose (Å) |
+| --- | ---: | ---: |
+| 12 | 0.142940 | 0.211414 |
+| 36 | 0.090447 | 0.286972 |
+| 360 | 0.072164 | 0.248120 |
 
-From the repository root, run with the pinned mmCIFs in `data/raw/m84_bpti/`
-and a fresh output directory.
+Finer grids improved geometric coverage across the eight observations. On the
+360-state grid, the closest poses were 0.052–0.110 Å from the deposited side
+chains and ranked 3–58 by overlap. Each minimum was unique within 1e-10 Å²
+and had 6–9 consecutive samples within 0.01 Å². At 1YLD B5 and B55, the observed
+side chains had lower overlap than every sampled pose. The closest sampled
+geometry and the sampled overlap minimum answer different questions.
+
+## Canonical and native reference structures
+
+The four corresponding positions in canonical [1YKT](https://www.rcsb.org/structure/1YKT)
+are cysteines with matching author and label numbers. Each canonical placement
+replaces one side chain and retains its deposited disulfide partner, including
+sulfur. The partners for B5, B30, B51, and B55 are B55, B51, B30, and B5,
+respectively. The model holds the backbone and environment fixed and omits
+disulfide remodeling. Positional comparisons align N, CA, and C by a
+least-squares proper rotation and translation. CB and CG are held out of the fit.
+
+| States | Best geometry RMSD, canonical / native (Å) | Minimum-overlap RMSD, canonical / native (Å) | Median paired increase in minimum overlap (Å²) |
+| --- | ---: | ---: | ---: |
+| 12 | 0.148586 / 0.142940 | 0.419589 / 0.211414 | 0.855307 |
+| 36 | 0.094779 / 0.090447 | 0.508193 / 0.286972 | 0.856348 |
+| 360 | 0.073009 / 0.072164 | 0.558629 / 0.248120 | 0.856700 |
+
+Each column summarizes eight paired observations. At 1° spacing, the canonical
+B30 grid included poses within 0.062 and 0.072 Å of the two deposited side chains.
+Its overlap minimum was at +54° χ1, compared with −81° and −75° on the analogue
+backbones. The N/CA/C alignment residuals were 0.002–0.022 Å. Minimum overlap
+increased by 0.552–1.092 Å² across the eight canonical/native pairs. Canonical
+near-minimum plateaus contained 6–7 states at the same 0.01 Å² margin used
+above, compared with 6–9 in the native runs.
+
+The overlap differences reflect the complete deposited context, including
+changes in neighboring residue identities and coordinates. The 5 Å local
+shell recorded by the comparison is descriptive and places no cutoff on
+scoring. These related, trypsin-bound constructs provide observations about
+coverage and reference sensitivity. They do not constitute independent tests
+of mutation success.
+
+## Reproduce the studies
+
+The tracked [evidence summary](evidence.json) contains input URLs and SHA-256
+digests, recorded software and source revisions, output hash inventories,
+sampling statistics, and selected per-site results. Get the byte-matching
+1L63 PDB and the three mmCIFs linked there. Put 1L63 in `data/raw/1L63.pdb`
+and name the mmCIFs `1YKT.cif`, `1YLC.cif`, and `1YLD.cif` under
+`data/raw/m84_bpti/`. Run from the repository root with fresh output directories.
+The runners check the input hashes before scanning. The canonical comparison
+also verifies the native outputs before pairing.
 
 ```powershell
+python -B -m docs.computational_cases.abu.run_1l63 --pdb data/raw/1L63.pdb --output data/processed/m83_abu_1l63
 python -B -m docs.computational_cases.abu.run_bpti --output data/processed/m84_bpti_reconstruction
-```
-
-The manifest records source files, hashes, retrieval date, author and label
-identities, observed coordinates, and selection decisions. `sites.csv`
-reports separate nearest-angle, nearest-geometry, and minimum-overlap results.
-`conformers.csv` gives the score and geometric deviations of every sampled
-state. `run.json` records grid order, software and source versions, policies,
-and output hashes. RMSD uses the two named heavy atoms in the deposited frame
-with no coordinate fit. Steric ranks are within a site and grid, with exact
-ties sharing the minimum rank. The 0.01 Å² margin describes near-minimum
-plateaus and does not enter ranking or classification.
-
-All eight sites completed at every resolution. Reference-grid nearest-geometry
-RMSD ranged from 0.052 to 0.110 Å, while minimum-overlap RMSD ranged from 0.082
-to 0.369 Å. Each reference-grid minimum was unique at the 1e-10 Å² numerical
-tolerance, with 6–9 consecutive states within 0.01 Å². The best geometric
-matches ranked 3–58 by overlap. At 1YLD B5 and B55, the observed geometry
-scored below even the best sampled conformer. These results distinguish
-coverage on an observed native backbone from overlap-based conformer
-selection. The structures are related multi-mutants bound to trypsin, and the
-overlap score describes repulsive geometry. This analysis makes no WT-backbone
-mutation prediction or experimental performance claim.
-
-## M8.5 canonical-backbone sensitivity
-
-The four mapped 1YKT sites are Cys B5, B30, B51, and B55, with matching label
-and author numbers and blank insertion codes in both Abu analogues. The
-deposited disulfide partners are B55, B51, B30, and B5, respectively. The
-runner places Abu individually, removes only the target side chain, and keeps
-each partner's original coordinates, including sulfur. This is a fixed
-single-site environment with no disulfide remodeling or protein relaxation.
-
-From the repository root, use the three pinned M8.4 files and the archived
-native results with a fresh output directory.
-
-```powershell
 python -B -m docs.computational_cases.abu.run_wt_bpti --output data/processed/m85_wt_bpti
 ```
 
-The runner verifies the deposited files and archived M8.4 output hashes before
-pairing. Canonical conformer scores are evaluated in the original 1YKT frame.
-Positional comparisons apply a proper-rotation least-squares fit of canonical
-N, CA, and C to the same native atoms. CB and CG are held out of the fit.
-The mapping manifest records both identities, the transformation, the retained
-partner, and changes in the 5 Å neighborhood around target CA. The neighborhood
-is descriptive and does not restrict the scoring environment.
+The full local CSVs and their manifests and provenance records live in ignored
+`data/processed/`. Use a fresh path to write a summary from those outputs.
 
-| Grid | Best geometry RMSD, canonical / native (Å) | Minimum-overlap RMSD, canonical / native (Å) | Median paired minimum score increase (Å²) |
-| --- | ---: | ---: | ---: |
-| 12 states | 0.148586 / 0.142940 | 0.419589 / 0.211414 | 0.855307 |
-| 36 states | 0.094779 / 0.090447 | 0.508193 / 0.286972 | 0.856348 |
-| 360 states | 0.073009 / 0.072164 | 0.558629 / 0.248120 | 0.856700 |
+```powershell
+python -B -m docs.computational_cases.abu.summarize_m8 --output data/processed/abu_evidence_review.json
+```
 
-RMSDs are medians across the eight paired observations. Canonical best-geometric
-coverage improves across grids, while the overlap-selected pose can move farther
-from the deposited side chain. At 1° spacing, the canonical minimum at B30 is
-+54°, versus −81° and −75° on the native 1YLC and 1YLD backbones. The canonical
-B30 grid still contains states within 0.062 and 0.072 Å of the respective
-deposited CB/CG coordinates after backbone alignment.
-
-The N/CA/C alignment residuals are 0.002–0.022 Å, while paired reference-grid
-minimum scores increase by 0.552–1.092 Å² in the canonical environment.
-Canonical near-minimum plateaus contain 6–7 states, compared with 6–9 in the
-native deposits, using the same descriptive 0.01 Å² margin. The surrounding
-residue identities and coordinates differ between constructs, including the
-identity or neighborhood membership of each canonical disulfide partner.
-These differences describe sensitivity to the complete deposited context.
-They do not isolate the effect of backbone geometry or supply independent
-mutation-success measurements.
-
-`canonical_sites.csv` and `canonical_conformers.csv` retain the four single-site
-runs separately from the native results. `paired_sites.csv` and
-`paired_conformers.csv` link the canonical and archived native measurements
-by residue, grid, and conformer ID. `mapping_manifest.json` records the
-crosswalk and local environment. `run.json` records input, source, and output
-hashes plus software and policy provenance.
+For output contents and replay boundaries, see the
+[reproducibility guide](../../reproducibility/index.md).

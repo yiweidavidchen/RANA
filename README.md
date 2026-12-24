@@ -6,10 +6,12 @@ Structure-based geometric screening of candidate protein sites for noncanonical 
 
 ## Introduction
 
-Which positions in a protein are worth testing for a noncanonical amino acid
-substitution? A site can look solvent-exposed and still leave little room for
-the new side chain. Comparing sampled steric overlap with solvent exposure
-and local packing helps narrow the list of positions to test.
+RANA scores sampled side-chain conformations against a fixed protein
+structure. Solvent exposure and local packing describe the original site.
+Together these measurements help choose which substitutions to investigate.
+RANA's long-term scope is the chemical, conformational, and structural
+compatibility of amino acid substitutions in protein environments, regardless
+of how the substitutions are introduced experimentally.
 
 ## Supported noncanonical amino acids
 
@@ -30,7 +32,7 @@ flowchart TD
     PDB["Protein PDB and target chain"] --> Features["Structural features: SASA, RSA and Cα packing"]
     PDB --> Sterics["Conformation screening against the fixed protein"]
     NCAA["Selected ncAA and conformer library"] --> Sterics
-    Features --> Ranks["Independent rankings: exposure, steric fit and low-clash fraction when defined"]
+    Features --> Ranks["Steric rank and additional ranks when defined"]
     Sterics --> Ranks
     Ranks --> Output["Residue CSV and run metadata"]
 ```
@@ -89,13 +91,13 @@ rana rank --pdb data/raw/1L63.pdb --chain A --ncaa pbpa --sampling coarse --outp
 rana rank --pdb data/raw/1L63.pdb --chain A --ncaa abu --output data/processed/t4l_abu_fine.csv
 ```
 
-For pBpA, set `--sampling fine` to use the larger grid. Abu also accepts the
-alias `ABA`. Its deterministic χ1 grid uses 30°, 10°, or 1° spacing for
-`coarse`, `fine`, or `reference`, respectively. The seed has no effect on
-this grid. Reference is a denser geometric sampling option.
+For pBpA, set `--sampling fine` to use the larger grid. Abu accepts the
+aliases `abu` and `ABA` case-insensitively. Its deterministic χ1 grid uses
+30°, 10°, or 1° spacing for `coarse`, `fine`, or `reference`, respectively.
+The seed leaves the grid unchanged. Reference provides higher-resolution
+geometric sampling.
 
-If you already have
-functional residue annotations, pass chain-qualified IDs such as
+To add functional-distance annotations, pass chain-qualified IDs such as
 `--functional-residues A:11,A:20` to add minimum Cα distances. The IDs are
 syntax examples, and the annotated residues must have Cα coordinates in
 the target chain. Those distances provide context and leave ranks and tiers
@@ -145,22 +147,22 @@ Abu remains unclassified and rejects `--low-clash-threshold` and
 `--favorable-fraction`. Its site rank uses minimum overlap alone. Exact site
 ties share the minimum rank, and the first minimum in the sampling order
 determines the best conformer ID. SASA, RSA, and packing still describe the
-input structure. Classifications, low-clash fractions, and additional rank
-columns are blank or marked unclassified. Failed and incomplete sites retain
+input structure. Abu leaves the low-clash fraction and additional rank fields blank and
+reports complete sites as `not_classified`. Failed and incomplete sites retain
 conformer counts and diagnostics while leaving score summaries and ranks blank.
 
 ## Evaluation and computational examples
 
-The examples answer different questions. The literature pilots compare
-geometric results with selected published observations. The sensitivity studies
-show how the shortlist changes with the reference structure or conformer grid.
-The applications and smoke tests demonstrate execution on specific inputs.
+The literature pilots compare geometry with reported experimental endpoints.
+Sampling and reference studies show which results depend on the grid or
+structure. The rows below describe the scope of each case.
 
 | Protein and reference | Use | What the record shows |
 | --- | --- | --- |
 | T4 lysozyme (1L63) | Literature retrospective pilot | Compared pAzF geometry with published changes in melting temperature at selected sites. [Pilot reading guide](docs/benchmarks/reading_guide.md) |
 | T4 lysozyme (1L63, 1LW9, 219L) | Structure sensitivity | In the pAzF comparison across three references with the same sequence, 19 of 162 common sites changed geometric tier. [Structure sensitivity study](docs/structure_sensitivity/t4l/README.md) |
 | T4 lysozyme (1L63) | Computational application and sampling sensitivity | pBpA coarse and fine each scored 162 sites. The fine grid changed 149 steric ranks, and the inclusive top-10 lists shared nine sites. [pBpA case](docs/computational_cases/pbpa/README.md) |
+| T4 lysozyme and BPTI (1L63, 1YKT, 1YLC, 1YLD) | Abu sampling, reconstruction, and reference sensitivity | The 1L63 top-10 sets agreed across grids while Pro143 moved from rank 110 to 22. The BPTI studies distinguish geometric coverage from overlap-based selection on native and canonical backbones. [Abu studies](docs/computational_cases/abu/README.md) |
 | Human ferritin light chain (2FG8) | Literature retrospective pilot and structural-environment comparison | Compared pAzF geometry with published fluorophore conjugation measurements at selected sites. A separate workflow reproduces the assembly and monomer scans from public coordinates. [Pilot reading guide](docs/benchmarks/reading_guide.md) · [2FG8 reproduction](docs/reproducibility/README.md) |
 | β-Glucosidase B (BglB, 2O9P chain A) | Computational application | Screened 445 modeled sites for pAzF in an engineered apo reference, with functional annotations reported separately. [BglB case](docs/computational_cases/bglb/README.md) |
 | Bovine pancreatic RNase A (7RSA) | Cross-protein smoke test | The pAzF run and the pBpA coarse run each scored all 124 sites. [pAzF examples](docs/examples.md) · [pBpA smoke test](docs/computational_cases/pbpa/README.md) |
@@ -172,12 +174,10 @@ chain A of 1L63. Gray atoms show the local part of the fixed protein environment
 Red dashed lines mark selected scored overlaps. The panels show the lowest
 scores found in each grid, not experimentally determined conformations.*
 
-The final M7 HEAD passed all **316 tests** in the local development environment.
-A separate pAzF regression reproduced **7,608 steric scores across 634 sites**
-with zero differences, reusing archived SASA, RSA and packing features. These
-checks cover software behavior. The retrospective pilots are exploratory, and
-experimental prediction performance remains unvalidated.
-[M7 verification scope](docs/computational_cases/pbpa/README.md#verification-boundary)
+After Abu integration, all 83,544 conformer scores and 8,543,880 placement
+coordinate values matched the frozen v0.1.0 release across seven legacy
+scans. Those checks establish software equivalence for the tested inputs.
+[Reproducibility and regression](docs/reproducibility/index.md)
 
 ## Limitations
 
@@ -195,16 +195,10 @@ experimental prediction performance remains unvalidated.
 
 ## Roadmap
 
-RANA supports fixed-structure screening for pAzF, pBpA, and Abu. Adding pBpA and
-documenting its 1L63 sampling comparison and 7RSA smoke test completed M7.
-RANA remains research software under active development.
-
-Future work includes screening a more chemically diverse set of ncAAs and
-developing a residue representation that can accommodate side chains beyond
-the two phenylalanine derivatives. Another research question is how local
-backbone geometry affects which conformations are compatible with a site.
-These are research directions, with implementation and validation to be
-decided as the methods develop.
+The Abu template separates chemical identity, atom roles, and named torsions
+from sampling and scoring. This provides a starting point for additional
+residues. Future work will examine how local backbone geometry and different
+substituent arrangements affect placement.
 
 ## Documentation
 
@@ -214,5 +208,8 @@ decided as the methods develop.
   developer tests.
 - [Retrospective evidence index](docs/benchmarks/README.md) for curated literature
   data and the scope of the pAzF pilots.
+- [Reproducibility guide](docs/reproducibility/index.md) for public evidence,
+  fresh runs, and historical replay requirements.
+- [v0.2.0 release notes](docs/releases/v0.2.0.md).
 - [M6 summary](docs/m6_summary.md) for the insertion-code fix, structure
   preparation and earlier computational studies.

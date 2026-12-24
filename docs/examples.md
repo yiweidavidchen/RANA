@@ -1,8 +1,8 @@
 # Reproducible public pAzF examples
 
-These examples exercise software execution and fixed-structure geometry only.
-They do not benchmark experimental incorporation, expression, function, or
-labeling. Use the repository root as the working directory throughout.
+These pAzF scans check the CLI on two public structures. Use the repository
+root as the working directory. The [reproducibility guide](reproducibility/index.md)
+links the pBpA and Abu studies, legacy regression, and historical protocols.
 
 ## Environment
 
@@ -86,8 +86,9 @@ with the reference on a compatible Python/platform, install the snapshot first
 with `python -m pip install -r docs/examples/requirements-m46.txt`, then install
 RANA with `python -m pip install -e ".[dev]"`.
 
-The CLI metadata omits dependency versions and its Git dirty flag covers tracked
-changes only. Keep the environment record and diff with your run. Byte-for-byte
+Current CLI sidecars record dependency versions and source hashes. The Git
+dirty flag covers tracked changes. Keep the environment record and diff with
+your run. Byte-for-byte
 CSV identity can depend on versions and line endings; metadata paths and Git
 state can differ. Compare numeric values with an explicit tolerance where
 appropriate. Investigate changed inputs/versions before interpreting changed
