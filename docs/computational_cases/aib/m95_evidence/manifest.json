@@ -1,0 +1,308 @@
+{
+  "audit_summary": {
+    "canonical_roles": {
+      "1RNU": "exploratory",
+      "1RNV": "exploratory",
+      "2RNS": "exploratory"
+    },
+    "native_complete": 13,
+    "native_sites": 13,
+    "primary_canonical": null
+  },
+  "decisions": [
+    {
+      "decision": "Freeze the approved M9.4 checkpoint and exact M9.5 protocol, case roles, environment and tolerances.",
+      "phase": "prior to retrieval",
+      "utc": "2026-12-25T06:03:26.7824988Z"
+    },
+    {
+      "decision": "Seal all archive selections and classify every canonical candidate as exploratory. All differ at S-peptide position 13 and the coordinate gap cannot verify terminal matching.",
+      "phase": "before reconstruction metrics",
+      "utc": "2026-12-25T06:13:18.518530+00:00"
+    },
+    {
+      "decision": "Record all 13 native endpoints and all three exploratory comparisons. Keep the deviations of the 1FEV deposited geometry in the primary record. No eligibility or numerical tolerance amendment.",
+      "phase": "after reconstruction",
+      "utc": "2026-12-25T06:14:31.617971+00:00"
+    }
+  ],
+  "focused_aba": {
+    "capture_files_matched": 17,
+    "reference": "580fa9c7a266236e748b1060fc0d3587b0ccaa43",
+    "scientific_values_exact": true
+  },
+  "focused_tests": {
+    "passed": 120,
+    "seconds": 31.2
+  },
+  "formal_timing": {
+    "failures": 0,
+    "new_m95_case_seconds": 0.613,
+    "new_m95_cases": 9,
+    "new_m95_max_case_seconds": 0.162,
+    "seconds": 1137.82,
+    "slowest_pytest_phases": [
+      {
+        "phase": "call",
+        "seconds": 97.68,
+        "test": "tests/test_site_features.py::test_ranked_pipeline_matches_manual_ranking"
+      },
+      {
+        "phase": "call",
+        "seconds": 53.99,
+        "test": "tests/test_site_features.py::test_packing_includes_other_chains"
+      },
+      {
+        "phase": "call",
+        "seconds": 37.71,
+        "test": "tests/test_site_features.py::test_incomplete_backbone_is_preserved"
+      },
+      {
+        "phase": "call",
+        "seconds": 36.04,
+        "test": "tests/test_2fg8_reproduction_scripts.py::test_comparator_guards_in_real_interpreter[ok-python-O]"
+      },
+      {
+        "phase": "call",
+        "seconds": 30.22,
+        "test": "tests/test_bglb_case.py::test_current_mapping_prose_does_not_control_preflight[True]"
+      },
+      {
+        "phase": "call",
+        "seconds": 29.65,
+        "test": "tests/test_bglb_case.py::test_runtime_checks_and_overwrite_refusal_survive_optimization[True]"
+      },
+      {
+        "phase": "call",
+        "seconds": 27.58,
+        "test": "tests/test_bglb_case.py::test_previous_tool_execution_uses_unchanged_old_approval"
+      },
+      {
+        "phase": "call",
+        "seconds": 25.62,
+        "test": "tests/test_bglb_case.py::test_revised_execution_keeps_distinct_approval[valid_lf]"
+      },
+      {
+        "phase": "call",
+        "seconds": 25.34,
+        "test": "tests/test_bglb_case.py::test_revised_execution_keeps_distinct_approval[wrong_science_lf]"
+      },
+      {
+        "phase": "call",
+        "seconds": 24.23,
+        "test": "tests/test_bglb_case.py::test_revised_execution_keeps_distinct_approval[valid_crlf]"
+      },
+      {
+        "phase": "call",
+        "seconds": 23.9,
+        "test": "tests/test_bglb_case.py::test_revised_execution_keeps_distinct_approval[missing_lf_record]"
+      },
+      {
+        "phase": "call",
+        "seconds": 23.14,
+        "test": "tests/test_bglb_case.py::test_revised_execution_keeps_distinct_approval[edited_archive]"
+      },
+      {
+        "phase": "call",
+        "seconds": 23.13,
+        "test": "tests/test_bglb_case.py::test_complete_historical_provenance_passes"
+      },
+      {
+        "phase": "call",
+        "seconds": 22.69,
+        "test": "tests/test_bglb_case.py::test_provenance_not_repaired_by_self_reported_hash[replaced_wrapper]"
+      },
+      {
+        "phase": "call",
+        "seconds": 22.38,
+        "test": "tests/test_bglb_case.py::test_provenance_not_repaired_by_self_reported_hash[replaced_plan]"
+      },
+      {
+        "phase": "call",
+        "seconds": 22.0,
+        "test": "tests/test_bglb_case.py::test_curator_rejects_hash_mismatch_before_parsing"
+      },
+      {
+        "phase": "call",
+        "seconds": 20.63,
+        "test": "tests/test_bglb_case.py::test_checkout_line_endings_and_utf8[True-\\r\\n]"
+      },
+      {
+        "phase": "call",
+        "seconds": 19.81,
+        "test": "tests/test_bglb_case.py::test_checkout_line_endings_and_utf8[True-\\n]"
+      },
+      {
+        "phase": "call",
+        "seconds": 17.62,
+        "test": "tests/test_2fg8_reproduction_scripts.py::test_comparator_guards_in_real_interpreter[atom_identity-python-O]"
+      },
+      {
+        "phase": "call",
+        "seconds": 17.14,
+        "test": "tests/test_2fg8_reproduction_scripts.py::test_comparator_guards_in_real_interpreter[both_nonfinite-python-O]"
+      }
+    ],
+    "total_tests": 447
+  },
+  "inputs": [
+    {
+      "bytes": 127173,
+      "deposition_revision": {
+        "date": "2021-11-03",
+        "version": "1.4"
+      },
+      "entry": "1FEV",
+      "filename": "1FEV.cif",
+      "retrieved_utc": "2026-12-25T06:04:34.3628691Z",
+      "sha256": "a3d8b4f1d3a7948afa37b9d76814e06aa3540baf54502013392787a215212769",
+      "url": "https://files.rcsb.org/download/1FEV.cif"
+    },
+    {
+      "bytes": 79218,
+      "deposition_revision": {
+        "date": "2024-12-25",
+        "version": "1.7"
+      },
+      "entry": "1JOH",
+      "filename": "1JOH.cif",
+      "retrieved_utc": "2026-12-25T06:04:35.0394816Z",
+      "sha256": "1aa5fe158072e270885b9157a89f09feac131bb80c803e363cf48526ae94e2b8",
+      "url": "https://files.rcsb.org/download/1JOH.cif"
+    },
+    {
+      "bytes": 150443,
+      "deposition_revision": {
+        "date": "2024-10-16",
+        "version": "1.6"
+      },
+      "entry": "1RNV",
+      "filename": "1RNV.cif",
+      "retrieved_utc": "2026-12-25T06:04:35.8133359Z",
+      "sha256": "0be7e8fe04f592ff8f74e8e59360f39b3e67d7d9135476dc3599901e6853face",
+      "url": "https://files.rcsb.org/download/1RNV.cif"
+    },
+    {
+      "bytes": 154685,
+      "deposition_revision": {
+        "date": "2024-10-16",
+        "version": "1.6"
+      },
+      "entry": "1RNU",
+      "filename": "1RNU.cif",
+      "retrieved_utc": "2026-12-25T06:04:36.3328073Z",
+      "sha256": "d4a294437856d6605a5c4f788586c07b80942dca94248a1b1c4edafdae8a5dd5",
+      "url": "https://files.rcsb.org/download/1RNU.cif"
+    },
+    {
+      "bytes": 154295,
+      "deposition_revision": {
+        "date": "2024-10-30",
+        "version": "1.6"
+      },
+      "entry": "2RNS",
+      "filename": "2RNS.cif",
+      "retrieved_utc": "2026-12-25T06:04:36.8981197Z",
+      "sha256": "bb14fd7e3d943aa026164f8fd78a1cab2bf47e070edefd7c855fa103acbc0369",
+      "url": "https://files.rcsb.org/download/2RNS.cif"
+    }
+  ],
+  "outputs": {
+    "approved-protocol.md": "53c3b987454360eb8a8dcfe54c38b8eaf6345e9cdbe09e8803042ea120d79e1c",
+    "audit_seal.json": "5ce4660d1c79c96d96ce3794cb87b7edf3925482153d9a4d199f7e1a462c1e1c",
+    "canonical_crosswalk.json": "2f95e6e72c4dbfccb95255d758d73e2abbf24971815c6b9f5a776d4bb7690779",
+    "case_manifest.json": "1a630316a4f997a0cfda6c025821a51b35dbc51a76773745766b4149aa5dd53b",
+    "formal-summary.txt": "520465f2694ce2433946c6de4d1b426310d599608ebee334cecfde58a1c34460",
+    "freeze.json": "1bf2ed09b0bc68a271b30e6e0252b31ad479226afa469dee08ec93776ff87a5e",
+    "full-formal.xml": "1c19f82cbc501c9145cecbd38a3a225a756282696c59b2e8f8665c0ee9514990",
+    "full-test-durations.csv": "d7e024cbdf0b1ccc1220d0017955a5904f08ca939d832c2e158172f6876b5a53",
+    "plot_provenance.json": "1b65b9e9c16b79194535cea5125a96527587c543065250a70b2b8dffa448ce4c",
+    "ramachandran-data.csv": "34c050f5ea18acc4d899ee64eb3c2134c00609172f414c4037ae08625a0c160c",
+    "ramachandran.png": "76843abcc65ae5b581552dbebca17f62b053e9a6bbb0d6e38d1e6e491fab553f",
+    "ramachandran.svg": "30e267ddd710c882ddda4b63994263640595167a00c7e53d37a7624dd6830cdc",
+    "results.json": "68ecd8f7714f45dfa01eb5690b0dd0ef6ed701474f49c8173eb6eb2be31deeda",
+    "retrieval.json": "23d9a5d7e1ca0a6be7c2913ad41e19f43e097145b55d602aec03ff42ecd329dd",
+    "run_provenance.json": "67c33a26752e90cef8f5dde416ee9049bb42031b24bda5255d8c21534d1c9383",
+    "unavailable-angles.csv": "e4a4193351aec488bfa5ddc25b7124c5eee2d97347e787ed97dc9e49afccd1bf"
+  },
+  "packaged_evidence": [
+    "manifest.json",
+    "ramachandran-data.csv",
+    "unavailable-angles.csv",
+    "ramachandran.svg"
+  ],
+  "plot": {
+    "axes_deg": [
+      -180,
+      180
+    ],
+    "matplotlib": "3.11.2",
+    "outputs": {
+      "ramachandran-data.csv": "34c050f5ea18acc4d899ee64eb3c2134c00609172f414c4037ae08625a0c160c",
+      "ramachandran.png": "76843abcc65ae5b581552dbebca17f62b053e9a6bbb0d6e38d1e6e491fab553f",
+      "ramachandran.svg": "30e267ddd710c882ddda4b63994263640595167a00c7e53d37a7624dd6830cdc",
+      "unavailable-angles.csv": "e4a4193351aec488bfa5ddc25b7124c5eee2d97347e787ed97dc9e49afccd1bf"
+    },
+    "results_sha256": "68ecd8f7714f45dfa01eb5690b0dd0ef6ed701474f49c8173eb6eb2be31deeda",
+    "source_sha256": "1c4138530d83291e75c58d6c747aed73f6e7f85b5c5c1d15e6146f473daa7474"
+  },
+  "protocol_freeze": {
+    "cases": {
+      "canonical_preference": [
+        "1RNV",
+        "1RNU",
+        "2RNS"
+      ],
+      "independent_context": "all polymer AIB in 1JOH",
+      "primary": "1FEV author A:4",
+      "provenance_exclusion": "1AMT"
+    },
+    "checkpoint": "4f11c92a48dee6f0496b8d4d984d262b9edca2ea",
+    "coordinate_policy": "deposited asymmetric unit; lowest numeric model; verified peptide polymers and linked caps; finite positive occupancy, highest mean heavy-atom altloc, lexical exact ties",
+    "decisions": [
+      "Freeze approved bytes before retrieving coordinates.",
+      "Keep any data-prompted criterion amendment exploratory.",
+      "Keep the Ding access audit independent of reconstruction."
+    ],
+    "eligibility": "approved protocol verbatim; freeze normalized identities, endpoint eligibility and canonical selection before metrics",
+    "environment_policy": "all admitted peptide polymer chains and verified covalent caps; exclude unlinked ligands, waters, ions, H and D and symmetry mates; fail overlap for unsupported admitted heavy atoms",
+    "protocol": "docs/computational_cases/aib/M9.5-protocol.md",
+    "protocol_sha256": "53c3b987454360eb8a8dcfe54c38b8eaf6345e9cdbe09e8803042ea120d79e1c",
+    "tolerances": {
+      "methyl_angle_error_deg": 5e-06,
+      "methyl_bond_error_angstrom": 2e-08,
+      "peptide_cn_angstrom": [
+        1.1,
+        1.65
+      ]
+    },
+    "utc": "2026-12-25T06:03:26.7824988Z"
+  },
+  "run": {
+    "audit_seal_sha256": "5ce4660d1c79c96d96ce3794cb87b7edf3925482153d9a4d199f7e1a462c1e1c",
+    "completed_utc": "2026-12-25T06:14:31.617971+00:00",
+    "environment_policy": "approved protocol",
+    "executable": "E:\\Github Repos\\rana\\.venv\\Scripts\\python.exe",
+    "local_diagnostic_shell_a": 5.0,
+    "package_versions": {
+      "biopython": "1.88",
+      "numpy": "2.5.4",
+      "pandas": "3.0.6",
+      "rdkit": "2026.9.1"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+    "results_sha256": "68ecd8f7714f45dfa01eb5690b0dd0ef6ed701474f49c8173eb6eb2be31deeda",
+    "score_units": "angstrom squared",
+    "sources": {
+      "docs/computational_cases/aib/AIB.cif": "13312008b6e9737a3e20a4a51a0089b97ab4ad9827d9569c759a7848e02400aa",
+      "docs/computational_cases/aib/chemistry.py": "cf4a4636894e9fd7b9d436dd2c88fe0198ddfe8268edef63ad5646448d282aed",
+      "docs/computational_cases/aib/geometry.py": "bde990a8422e382e064b762e4670c666ff25661656e51da89923c12e7617d77f",
+      "docs/computational_cases/aib/reconstruction.py": "34ba1e0defde9bfc12ca05041e2e78863f0a3cbaa1c9b5621a2da2b19bd0979d",
+      "docs/computational_cases/aib/scoring.py": "30974de677f80eeb502a4662e817feebcd6db7428061cae39196b7f2d33674e4",
+      "docs/computational_cases/aib/validation_reader.py": "4d486416017436cb5131fef9c017cb27d622340b9f0bbc6bbf88522e3642d262",
+      "ncaa_site_rec/features/backbone.py": "226e34af8984fae16e45e690ae61dcc956ec9ea34c93513ba27d216be3f82bd6",
+      "ncaa_site_rec/features/pazf.py": "1cc1bc6a9190efc21cca26ddc9f12ea178913cfdbecad6ebd142fc810f961ac3"
+    }
+  }
+}

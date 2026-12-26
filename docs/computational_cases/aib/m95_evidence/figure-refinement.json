@@ -1,0 +1,68 @@
+{
+  "inputs_sha256": {
+    "results.json": "68ecd8f7714f45dfa01eb5690b0dd0ef6ed701474f49c8173eb6eb2be31deeda",
+    "ramachandran-data.csv": "34c050f5ea18acc4d899ee64eb3c2134c00609172f414c4037ae08625a0c160c",
+    "audit_seal.json": "5ce4660d1c79c96d96ce3794cb87b7edf3925482153d9a4d199f7e1a462c1e1c",
+    "ramachandran.svg": "30e267ddd710c882ddda4b63994263640595167a00c7e53d37a7624dd6830cdc",
+    "ramachandran.png": "76843abcc65ae5b581552dbebca17f62b053e9a6bbb0d6e38d1e6e491fab553f"
+  },
+  "input_bytes_reverified": true,
+  "matplotlib": "3.11.2",
+  "global_bounds_deg": [
+    -180,
+    180,
+    -180,
+    180
+  ],
+  "magnified_bounds_deg": [
+    -80,
+    -35,
+    -65,
+    -10
+  ],
+  "observations_per_panel": [
+    16,
+    15
+  ],
+  "observation_labels": [
+    "F4",
+    "A2",
+    "A3",
+    "A4",
+    "A8",
+    "A9",
+    "A14",
+    "B2",
+    "B3",
+    "B4",
+    "B8",
+    "B9",
+    "B14",
+    "V4",
+    "U4",
+    "S4"
+  ],
+  "magnified_labels": [
+    "F4",
+    "A2",
+    "A3",
+    "A4",
+    "A8",
+    "A9",
+    "A14",
+    "B3",
+    "B4",
+    "B8",
+    "B9",
+    "B14",
+    "V4",
+    "U4",
+    "S4"
+  ],
+  "png_dpi": 350,
+  "script_sha256": "9fb3359d4bdf9752009c6336d4965e6f416ed57b30771a3fd27346da23784064",
+  "outputs_sha256": {
+    "ramachandran-detail.svg": "132bac0f7ac096878fe945da8ae3468370836fe714e2d8bc9c7f28d7458a3ec6",
+    "ramachandran-detail.png": "34cc6c56f9327971b904a70c2a3fe7b8c39e9dbdd68fe87a8f92593b6633db58"
+  }
+}
