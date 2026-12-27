@@ -1,46 +1,38 @@
 # Experimental AIB screening
 
 ```bash
-rana rank --pdb input.pdb --chain A --ncaa aib --output aib-sites.csv
+rana rank --pdb data/raw/1L63.pdb --chain A --ncaa aib --output data/processed/1l63-aib.csv
 ```
 
-`aib` is case-insensitive and must be selected explicitly. RANA uses the
-first PDB model and the standard protein residues from all supplied chains
-under the existing screening environment policy. The target chain assigns
-site identities by chain, author residue number and insertion code.
+Select `aib` explicitly (case-insensitive). The screen uses the first PDB
+model and standard amino acids in the supplied protein chains. Use the
+[verified example input](examples.md#public-inputs) to reproduce this command.
 
-The bundled wwPDB CCD pin represents neutral free AIB. Cα is achiral,
-carries no hydrogen and has two methyl attachments. AIB has no
-conventional heavy-atom side-chain torsion. RANA evaluates one fixed
-heavy-atom state, `AIB-000`, with an empty torsion mapping. The seed has no
-effect. Supply neither `--sampling` nor classification thresholds.
+AIB has an achiral Cα with two methyl substituents and no Cα hydrogen. The
+model moves both methyls together from the pinned CCD's ideal coordinates
+into a proper rigid frame defined by target N, Cα and C. It preserves both
+methyl bond lengths and their mutual angle while keeping the input backbone
+fixed. The CSV records named coordinates and realized angle deviations.
+The methyl labels are chemically interchangeable for geometric comparison.
+Their spatial positions may have different contacts in a protein.
 [AIB CCD provenance and attribution](../ncaa_site_rec/data/ncaa/AIB_NOTICE.md)
 
-The proper rigid frame is centered on target CA and built from N, CA and C.
-It moves both methyls together, preserves their distances to CA and their
-mutual angle, and leaves target backbone coordinates fixed. The source is
-the CCD ideal geometry. The CSV reports realized angles and deviations
-from that geometry. The two chemically equivalent methyl labels can be
-exchanged for fixed-frame comparisons. Each spatial position can have
-different interactions in an asymmetric environment.
+`AIB-000` is the single fixed heavy-atom placement. It has an empty torsion
+mapping and ignores the seed. Leave out sampling and classification
+options. Each methyl excludes its target N and C contacts. Target Cα is
+omitted, while target O/OXT and eligible surrounding heavy atoms can
+contribute to overlap. There are no eligible internal methyl pairs.
 
-RANA applies the existing heavy-atom radii and squared-overlap kernel.
-Each methyl excludes its target N and C contacts. Target CA is omitted,
-and target O, OXT and eligible neighboring heavy atoms remain. The one
-state has no eligible internal clash pair. Exact overlap ties share
-minimum rank. Only complete sites receive a steric rank. The AIB CSV
-keeps all attempted rows, with `failed` for invalid placement and
-`incomplete` when a placed state cannot be scored. Constructed geometry may
-still be present on an incomplete row. Unavailable scores, aggregates and
-ranks are blank. Completed sites are unclassified. The metadata records
-the fixed placement, overlap policy, graph, symmetry, and resource pin.
+Complete sites receive an overlap rank, with the same minimum rank for
+exact ties. Failed placements and incomplete scores remain in the CSV
+with diagnostics. An incomplete row can retain constructed geometry, with
+blank overlaps and ranks. All AIB sites are unclassified.
 
-Geometric constructibility, reconstruction accuracy, overlap under
-frozen coordinates, and observed backbone conformation answer separate
-questions. One model state gives coverage of that geometry. It cannot
-establish empirical backbone preference or exhaustive physical
-conformational coverage. The 1FEV methyl discrepancy remains unresolved,
-the two 1JOH chains are related copies, and no canonical RNase S
-reference met construct matching. The AIB screening model provides no
-predictions of folding, stability, or translational incorporation.
-[Preregistered experimental case and limits](computational_cases/aib/M9.5.md)
+The model can place AIB on a backbone even when its methyl coordinates
+differ from those in the deposit. After exchanging labels, the 1FEV site
+differed by 0.799 Å RMSD and the cause remains unresolved. The two 1JOH
+chains are related copies of one construct. No canonical RNase S reference
+qualified as a construct match. These comparisons address reconstruction
+on observed backbones. One fixed state does not establish conformational
+coverage or empirical preference. Overlap does not predict folding,
+stability, or translational incorporation. [AIB reconstruction case](computational_cases/aib/M9.5.md)

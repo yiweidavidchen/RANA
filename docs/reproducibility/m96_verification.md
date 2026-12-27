@@ -166,12 +166,8 @@ fixture copies were removed after the suites completed.
 ## Reproduction and review inventory
 
 This worktree contains the report, the [M9.7 proposal](m97_public_aib_proposal.md),
-and the drivers under [m96](m96). The generated results live outside tracked
-source. The artifact root for this execution is:
-
-```text
-C:\Users\David\.codex\visualizations\2026\12\24\01a2a6fa-3049-71d0-89ac-b4979b278c3a\m96
-```
+and the drivers under [m96](m96). The sealed artifact index records the
+historical run location outside Git.
 
 | Artifact | Contents |
 |---|---|
@@ -190,7 +186,7 @@ set to the full checkpoint SHA. Restart with the same arguments to verify
 and reuse sealed captures. `m96_compare.py <matrix>` and
 `m96_controls.py <matrix>` verify captured science and controls separately.
 `m96_package.py <matrix> <packaging>` uses the recorded locally cached build
-wheels. `m96_formal.py <formal> <baseline> <candidate>` requires the approved
+wheels. `m96_formal.py <formal> <baseline> <candidate> <local-1L63.pdb>` requires the approved
 local 1L63 fixture and fresh output path. Finally, `m96_evidence.py` verifies
 formal, archived and M9.5 outputs against their seals and `m96_index.py`
 generates the case summary and top-level output index. Review-only files can

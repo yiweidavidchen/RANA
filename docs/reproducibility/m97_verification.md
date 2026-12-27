@@ -125,8 +125,9 @@ for the authorized M9.6 checkpoint.
 The original and M8 worktrees, pre-existing untracked file hashes,
 frozen M9.5 results and M7/M8 replay guards remain protected. No additional
 experimental structures or external computational datasets were
-retrieved. The package version stays at 0.2.0. M9.7 remains uncommitted
-for review. [Proposed M9.8 release review](m98_release_review.md)
+retrieved. This run used package version 0.2.0. The approved M9.7
+implementation was later checkpointed at `ffc4b1e`.
+[M9.8 release-candidate review](m98_verification.md)
 
 The verification scripts and report are review files. Generated results
 and fixtures stay outside tracked source under the local artifact root.
@@ -134,16 +135,14 @@ and fixtures stay outside tracked source under the local artifact root.
 `m97_matrix.py <baseline> <candidate> <M9.6-artifacts> <M9.7-artifacts>`
 uses the M9.7 candidate fingerprint. The `--compare-only` option
 reverifies the original capture seals with the frozen capture script
-saved in the artifact root. `m97_formal.py <M9.7-artifacts> <candidate>` runs the
+saved in the artifact root. `m97_formal.py <M9.7-artifacts> <candidate> <local-1L63.pdb>` runs the
 formal suite with the approved local fixture. `m97_smoke.py <candidate>
 <local-PDB-directory> <new-output>` verifies the public AIB scans.
 `m97_package.py <candidate> <M9.7-artifacts> <M9.6-artifacts>` builds from
 the checkpoint archive with the hashed candidate file overlay and pinned
 local build-tool wheels. `m97_audit.py` rechecks the output seals.
 
-```text
-C:\Users\David\.codex\visualizations\2026\12\24\01a2a6fa-3049-71d0-89ac-b4979b278c3a\m97
-```
+The sealed artifact index records the historical run location outside Git.
 
 | External artifact | Contents |
 |---|---|

@@ -1,9 +1,10 @@
 # Abu geometry studies
 
-Abu extends fixed-backbone screening from aromatic side chains to an ethyl
-side chain. Its only modeled side-chain torsion is χ1. The 12-, 36-, and
-360-state grids keep the template and target geometry fixed while varying
-angular resolution. Public screening defaults to the 36-state grid.
+Abu has an ethyl side chain with one modeled torsion, χ1. The 12-, 36-,
+and 360-state grids vary angular resolution while holding the template
+and target geometry fixed. The public default is 36 states. The studies
+below separately examine sampling resolution, agreement with deposited
+atoms, and sensitivity to the input backbone.
 
 ## Sampling sensitivity in T4 lysozyme
 

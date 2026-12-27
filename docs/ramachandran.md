@@ -1,52 +1,49 @@
-# Optional observed backbone visualization
-
-Install the existing plotting extra and request the optional command.
+# Plot observed backbone angles
 
 ```bash
 python -m pip install ".[case-figures]"
-rana rama --pdb input.pdb --output backbone
-rana rama --pdb input.pdb --output backbone-detail --model 1 --zoom -80 -35 -65 -10 --png
+rana rama --pdb data/raw/1L63.pdb --output data/processed/1l63-backbone
+rana rama --pdb data/raw/1L63.pdb --output data/processed/1l63-backbone-detail --model 1 --zoom -105 -35 -80 0 --png
 ```
 
-The command accepts uncompressed PDB files with a `.pdb` or `.ent` suffix.
-It uses the first MODEL block in file order unless `--model` specifies a
-deposited serial. A file without MODEL records has implicit serial 1.
-Recommended input is a peptide or protein with ATOM records in polymer
-order and TER or chain transitions at segment boundaries. ATOM residues
-are declared polymer by this input policy. HETATM residues qualify only
-with a matching peptide MODRES declaration to a standard amino acid.
-Other HETATM records, mmCIF and cyclic links across segment boundaries
-are outside this interface.
+Use the [verified 1L63 input](examples.md#public-inputs) for these examples.
+The command plots φ and ψ in the supplied PDB, independently of substitution
+placement, overlap or ranking. The figure describes observed geometry.
 
-Author chain, signed residue number, insertion code and residue name are
-preserved. A file-order segment ordinal distinguishes repeated chain
-identifiers across TER records. Noncontiguous repeats of a residue key
-within one segment and ambiguous residue names are input errors. Only
-backbone atoms with finite positive occupancy qualify. Nonblank altlocs
-are selected per residue by greatest mean admitted backbone occupancy.
-Exact ties choose the lexical label. Blank-altloc atoms are shared and
-atoms from another nonblank altloc are never borrowed.
+## How residue links are assigned
 
-A peptide link requires adjacent admitted residue records in one
-model and segment, and a selected C-to-next-N distance in the inclusive
-1.10–1.65 Å interval. Author numbering identifies the positions. A
-numbering gap or insertion code does not control adjacency. TER, chain
-boundaries, missing or ambiguous endpoints and distances outside the
-interval prevent bridging. Terminus labels describe ends of deposited
-chain segments, without inferring undisplayed chemistry.
+Input is an uncompressed PDB (`.pdb` or `.ent`). `--model` selects the
+deposited MODEL serial. The default is the first model in file order, or 1
+for a file without MODEL records. ATOM records are admitted in polymer
+order. HETATM residues qualify with a matching MODRES declaration to a
+standard amino acid. The reader records author chain, signed residue
+number, insertion code, name and file-order segment. It rejects duplicate
+noncontiguous residue keys or ambiguous residue names in a segment.
 
-The CSV stores all observed residue identities and signed φ
-(C(previous)–N–CA–C) and ψ (N–CA–C–N(next)) in degrees on
-`[-180°, 180°)`. It includes per-angle and per-link status fields and blank
-values for unavailable angles. The SVG global axes span −180° to 180°.
-An optional second panel uses explicit `PHI_MIN PHI_MAX PSI_MIN PSI_MAX`
-degree bounds and marks the window on the global panel. The figure
-includes only observations with both angles. Points retain their exact
-coordinates and may coincide. Site identifiers are in the CSV so that
-annotation text stays clear of dense points and axes. Use `--png` for a
-300 DPI preview. Metadata records input and output hashes, model, linkage
-and altloc policies, display bounds and counts.
+The reader considers finite positive occupancy backbone atoms. Within each
+residue it chooses the nonblank alternate label with the highest mean
+backbone occupancy, using lexical order for exact ties. Blank records
+can supply shared atoms.
 
-This visualization describes the deposited backbone of the input.
-It operates independently from steric scoring and ranking. It provides
-no conformational density, preference, or free-energy estimate.
+Consecutive admitted records in the same model, chain and TER segment are
+linked when the selected C-to-next-N distance is 1.10–1.65 Å, inclusive.
+A numbering gap or insertion code alone does not determine a link. TER,
+chain changes, missing or ambiguous endpoints and distances outside the
+window prevent bridging. A terminal diagnostic describes the deposited
+segment boundary. mmCIF and cyclic links across segment boundaries are
+outside the command's supported input.
+
+## Read the outputs
+
+The CSV retains every admitted residue, including those with unavailable
+angles. φ is C(previous)–N–CA–C and ψ is N–CA–C–N(next), in degrees on
+[−180°, 180°). The SVG global axes run from −180° to 180°. An optional zoom
+uses `PHI_MIN PHI_MAX PSI_MIN PSI_MAX` and marks the region on the global
+view. Only complete angle pairs are plotted, at their actual coordinates.
+Site IDs are available in the CSV so dense points can share the display
+without text collisions. `--png` adds a 300 DPI preview. The JSON sidecar
+records the input and output hashes, model, linkage and altloc policies,
+display bounds, and counts.
+
+Observed angles on a single structure provide no estimated population,
+empirical preference, or free-energy surface.

@@ -7,10 +7,9 @@ import subprocess
 import sys
 from time import perf_counter
 
-ROOT, CANDIDATE = (Path(p).resolve() for p in sys.argv[1:])
+ROOT, CANDIDATE, VERIFIED = (Path(p).resolve() for p in sys.argv[1:])
 OUTPUT = ROOT/"formal"
 HASH = "dbc42255d5f5670725b4f93c00bc58b9996d32437172949081aa0a493caf0825"
-VERIFIED = Path("E:/Github Repos/rana/data/raw/1L63.pdb")
 CONTROLS = dict(LC_ALL="C", PYTHONHASHSEED="0", PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1",
                 OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
 ENV = {**os.environ, **CONTROLS}

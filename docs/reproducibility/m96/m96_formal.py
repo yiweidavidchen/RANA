@@ -8,8 +8,7 @@ import subprocess
 import sys
 from time import perf_counter
 
-ROOT, BASE, CANDIDATE = (Path(p).resolve() for p in sys.argv[1:])
-SOURCE = Path("E:/Github Repos/rana/data/raw/1L63.pdb")
+ROOT, BASE, CANDIDATE, SOURCE = (Path(p).resolve() for p in sys.argv[1:])
 HASH = "dbc42255d5f5670725b4f93c00bc58b9996d32437172949081aa0a493caf0825"
 MINI = "df296caf4888112faf62c431fb5e558b36502a94eafb0f359c50a0b19e225b71"
 PROFILE = "ac3af2a389cff3e0ea77daa3f64d4709cb8df17f53d579915d240aba0d594ccb"

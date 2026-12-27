@@ -1,6 +1,6 @@
 # AIB chemical component pin
 
-This research fixture is the neutral free amino acid α-aminoisobutyric acid (2-amino-2-methylpropanoic acid), CCD `AIB`. RANA 0.2.0's loader, CLI registry and distribution manifest are outside this pin.
+This case fixture preserves the wwPDB CCD record for neutral free α-aminoisobutyric acid (2-amino-2-methylpropanoic acid), `AIB`. The v0.3.0 candidate bundles the same bytes for [experimental AIB screening](../../experimental_aib.md). The measurements and representation proposals below record the earlier milestone.
 
 | Provenance | Value |
 |---|---|
@@ -35,7 +35,7 @@ Biopython 1.88 parsed the CIF. A one-off RDKit 2026.09.1 check rebuilt and sanit
 
 Lengths use Euclidean distances. Angles use the dot product of CA-centered bond vectors. Additional printed digits make the arithmetic reproducible from the CIF's three-decimal Cartesian fields. They carry no experimental precision claim.
 
-## Proposed M9.2 contracts for review
+## Historical M9.2 representation proposal
 
 Keep the existing `CcdTemplate` approach. Validate it first with AIB and ABA, carrying chemical identity, source and checksum, the named graph with elements/charges/bond orders, ideal coordinates, backbone roles and ordered anchors, connection atoms and per-end leaving atoms, attachment edges, named stereochemical expectations, allowed label permutations and an ordered torsion tuple. ABA's expected CA assignment is S and AIB's explicitly verified CA state is achiral. Keep “unspecified” available separately. Make the empty torsion tuple valid. Name resolution should survive atom reordering and callers should receive independent molecules.
 

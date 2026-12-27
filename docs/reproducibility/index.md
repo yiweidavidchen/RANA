@@ -1,32 +1,31 @@
 # Reproducing RANA results
 
-Use the [public CLI examples](../examples.md) to check an installation and the
-[design guide](../design.md) to interpret the output. A scan produces a
-residue-ordered CSV and a JSON sidecar with input and output hashes, package
-versions, source hashes, and the selected chemistry and sampling policy.
-An installed wheel outside a Git checkout still records its source hashes.
-Git identity is available when run from a checkout.
+Start with the [CLI examples](../examples.md). Keep the input PDB, the CSV and
+its JSON sidecar together. The sidecar identifies the input and output by
+SHA-256 and records the selected sites, chemistry, placement or sampling
+policy, dependency versions and source hashes where applicable. Git fields
+depend on where the command runs.
 
-| Study | Start with | Tracked evidence |
-| --- | --- | --- |
-| Abu sampling, native reconstruction, and reference sensitivity | [Abu studies](../computational_cases/abu/README.md) | [Input and output digests, summary statistics, and selected per-site results](../computational_cases/abu/evidence.json) |
-| pBpA coarse/fine screening and cross-protein smoke test | [pBpA case](../computational_cases/pbpa/README.md) | Dated execution record, paired sites and figures linked from that case |
-| Ferritin assembly preparation and pAzF screening | [2FG8 protocol](README.md) | Pinned expanded-assembly profile, preparation and comparator, and separate dated verification records |
-| Matched legacy equivalence | [M8.6 pre-integration result](m86_legacy_regression.md) | Matrix and driver covering 634 pAzF sites plus the three pBpA cases |
-| Retrospective literature comparisons | [Reading guide](../benchmarks/reading_guide.md) | Curated tables, source locators, and frozen analysis records |
+| Question | Evidence |
+| --- | --- |
+| What does experimental AIB reconstruct on observed backbones? | [AIB case](../computational_cases/aib/M9.5.md), including deposited observations, source revisions, plotted angles and limitations |
+| What changes with sampling resolution or reference structure? | [Abu studies](../computational_cases/abu/README.md), [pBpA coarse/fine study](../computational_cases/pbpa/README.md) and [T4 lysozyme structure sensitivity](../structure_sensitivity/t4l/README.md) |
+| How was the ferritin assembly prepared and screened? | [2FG8 protocol](README.md), pinned assembly profile, preparation and comparison scripts |
+| How were released numerical results checked? | [M9 direct v0.2.0 protocol](m9_baseline_protocol.md), [pre-integration results](m96_verification.md) and [public integration results](m97_verification.md) |
+| How was the v0.3.0 candidate checked? | [Release-candidate review](m98_verification.md), including Python 3.10/3.13 installs and archive hashes |
+| How do the older v0.1.0 comparisons differ? | [M8.6 pre-integration result](m86_legacy_regression.md) and the M8.7 post-integration check below |
+| What can the literature comparisons establish? | [Retrospective reading guide](../benchmarks/reading_guide.md) |
 
-Raw coordinates, full scan outputs, and local environments are ignored.
-Use the recorded input hashes to check your structures. The current code can
-generate fresh outputs in new directories. Exact replay of a dated result
-uses that result's source and software versions, including any source guards.
-Historical output inventories identify the captured files. Fresh run sidecars
-can legitimately differ in absolute paths, version and source hashes, Git
-status, or elapsed time. Scientific comparisons should preserve ordered
-identities and compare the numerical results separately from those fields.
+Use a new output directory for a fresh run. Check input hashes before comparing
+results and match the dependency versions for exact numerical regression.
+Compare residue identities, conformer order, coordinates, scores, ranks and
+diagnostics independently of paths, source hashes, Git state and other
+recorded provenance. Keep machine-specific run records, full generated scans,
+raw coordinates and environments outside the release tree.
 
-The M8.7 checkpoint `693e92b4047a88f4024f82a27a715c6c45a61732` used the
-legacy regression driver's `--public-abu` mode to check expected interface
-changes against v0.1.0. Both sides still reported version 0.1.0 during that
-comparison. The later 0.2.0 version output was checked on clean installations.
-The seven legacy protein cases compare coordinates, scores, descriptors, ranks,
-and tiers exactly. The historical M8.6 report describes the pre-integration run.
+Historical replay uses the source and environment identified by the archived
+run. The M8.7 checkpoint `693e92b4047a88f4024f82a27a715c6c45a61732` used
+`--public-abu` against v0.1.0 with package version 0.1.0 on both sides.
+The later v0.2.0 version was checked in separate installations. The M9
+regressions use the published v0.2.0 commit as their direct baseline. These
+comparisons verify software equivalence for the recorded inputs.

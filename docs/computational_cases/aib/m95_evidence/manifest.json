@@ -282,7 +282,7 @@
     "audit_seal_sha256": "5ce4660d1c79c96d96ce3794cb87b7edf3925482153d9a4d199f7e1a462c1e1c",
     "completed_utc": "2026-12-25T06:14:31.617971+00:00",
     "environment_policy": "approved protocol",
-    "executable": "E:\\Github Repos\\rana\\.venv\\Scripts\\python.exe",
+    "executable": "local Python interpreter (path retained in sealed run record)",
     "local_diagnostic_shell_a": 5.0,
     "package_versions": {
       "biopython": "1.88",
