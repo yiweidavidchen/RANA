@@ -128,6 +128,20 @@ def rank_sites(feature_df: pd.DataFrame, ncaa: str = "pazf", low_clash_threshold
         result["candidate_tier"] = np.where(scored, "not_classified", "not_evaluated")
         result["ranking_reason"] = np.where(scored, "Abu classification is unavailable", "Site not evaluated")
         return result
+    if identity.id == "aib":
+        from .aib_scoring import validate_aib_options
+
+        validate_aib_options(None, low_clash_threshold, favorable_fraction)
+        result = feature_df.copy()
+        scored = result.status.eq("scored") & result.n_conformers_scored.eq(1)
+        result["steric_rank"] = result.min_steric_score.where(scored).rank(method="min")
+        result["special_residue_flag"] = result.residue_name.map({
+            "GLY": "glycine_backbone_caution", "PRO": "proline_backbone_caution",
+        }).fillna("")
+        result["classification_status"] = np.where(scored, "not_configured", "not_scored")
+        result["candidate_tier"] = np.where(scored, "not_classified", "not_evaluated")
+        result["ranking_reason"] = np.where(scored, "AIB classification is unavailable", "Site not evaluated")
+        return result
     if low_clash_threshold is not None and (not np.isfinite(low_clash_threshold) or low_clash_threshold < 0):
         raise ValueError("low_clash_threshold must be finite and >= 0")
     if favorable_fraction is not None and (not np.isfinite(favorable_fraction) or not 0 < favorable_fraction <= 1):

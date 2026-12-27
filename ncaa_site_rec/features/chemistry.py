@@ -23,6 +23,7 @@ class ChemicalIdentity:
 PAZF = ChemicalIdentity("pazf", "p-azido-L-phenylalanine", "4II", ("pazf", "azf", "4ii"))
 PBPA = ChemicalIdentity("pbpa", "p-benzoyl-L-phenylalanine", "PBF", ("pbpa", "bpa", "pbf"))
 ABU = ChemicalIdentity("abu", "L-alpha-aminobutyric acid", "ABA", ("abu", "aba"))
+AIB = ChemicalIdentity("aib", "alpha-aminoisobutyric acid", "AIB", ("aib",))
 PBF_SHA256 = "e24ce736f55499833298c0afb54b91ce0f583f48f6e335892cb6b047cb8d931b"
 PBF_SOURCE = "https://files.rcsb.org/ligands/view/PBF.cif"
 PBF_INCHIKEY = "TVIDEEHSOPHZBR-AWEZNQCLSA-N"
@@ -39,10 +40,10 @@ PBPA_TORSIONS = {
 
 def resolve_ncaa(value: str) -> ChemicalIdentity:
     """Normalize a supported alias, retaining raw user input at the caller."""
-    for identity in (PAZF, PBPA, ABU):
+    for identity in (PAZF, PBPA, ABU, AIB):
         if value.lower() in identity.aliases:
             return identity
-    raise ValueError("RANA currently supports pAzF / AzF / 4II, pBpA / Bpa / PBF, and Abu / ABA.")
+    raise ValueError("RANA currently supports pAzF / AzF / 4II, pBpA / Bpa / PBF, Abu / ABA, and experimental AIB.")
 
 
 def atom_names(mol: Chem.Mol) -> dict[str, int]:

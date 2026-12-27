@@ -80,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Screen and independently rank geometric site features",
     )
     rank.add_argument("--pdb", required=True, type=Path)
-    rank.add_argument("--ncaa", required=True, help="pAzF, pBpA, or Abu (ABA)")
+    rank.add_argument("--ncaa", required=True, help="pAzF, pBpA, Abu (ABA), or experimental AIB")
     rank.add_argument("--sampling", choices=["coarse", "fine", "reference"], default=None,
                       help="pBpA: coarse (default) or fine. Abu: coarse, fine (default), or reference.")
     rank.set_defaults(low_clash_threshold_explicit=False, favorable_fraction_explicit=False)
@@ -97,7 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--seed",
         type=int,
         default=42,
-        help="Rotamer sampling seed (default: 42)",
+        help="Rotamer sampling seed (default: 42). Experimental AIB is seed-independent.",
     )
     rank.add_argument(
         "--low-clash-threshold",
@@ -138,6 +138,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )  
 
+    rama = subparsers.add_parser("rama", help="Plot measured peptide backbone angles")
+    rama.add_argument("--pdb", required=True, type=Path, help="Uncompressed PDB input")
+    rama.add_argument("--output", required=True, type=Path, help="Output prefix for CSV, SVG and metadata")
+    rama.add_argument("--model", type=int, help="PDB MODEL serial (default: first model in file)")
+    rama.add_argument("--zoom", nargs=4, type=float, metavar=("PHI_MIN", "PHI_MAX", "PSI_MIN", "PSI_MAX"),
+                      help="Add a magnified view with the selected degree bounds")
+    rama.add_argument("--png", action="store_true", help="Also write a high-resolution PNG")
+
     return parser
 
 
@@ -149,6 +157,17 @@ def run_rank(args: argparse.Namespace) -> int:
     sampling = getattr(args, "sampling", None)
     if identity.id == "pazf" and sampling is not None:
         raise SystemExit("--sampling is unavailable for pAzF.")
+    if identity.id == "aib":
+        from ncaa_site_rec.features.aib_scoring import validate_aib_options
+
+        if not getattr(args, "low_clash_threshold_explicit", False):
+            args.low_clash_threshold = None
+        if not getattr(args, "favorable_fraction_explicit", False):
+            args.favorable_fraction = None
+        try:
+            validate_aib_options(sampling, args.low_clash_threshold, args.favorable_fraction)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     if identity.id == "abu":
         from ncaa_site_rec.features.site_ranking import validate_abu_classification
 
@@ -267,18 +286,18 @@ def run_rank(args: argparse.Namespace) -> int:
     n_skipped = int(status_counts.get("skipped", 0))
     n_total = len(result)
 
-    label = {"pazf": "pAzF", "pbpa": "pBpA", "abu": "Abu"}[identity.id]
+    label = {"pazf": "pAzF", "pbpa": "pBpA", "abu": "Abu", "aib": "experimental AIB"}[identity.id]
     print(f"RANA {label} screening: {n_total} residues")
     print(f"Chain: {args.chain}")
     print(f"Scored: {n_scored}")
     print(f"Failed: {n_failed}")
-    if identity.id == "abu":
+    if identity.id in {"abu", "aib"}:
         print(f"Incomplete: {int(status_counts.get('incomplete', 0))}")
     print(f"Skipped: {n_skipped}")
     print(f"Output: {args.output}")
     print(f"Metadata: {metadata_path}")
 
-    print("\nGeometric screening tiers:")
+    print("\nAIB evaluation status:" if identity.id == "aib" else "\nGeometric screening tiers:")
     print(result["candidate_tier"].value_counts().to_string())
 
     if n_scored == 0:
@@ -297,6 +316,9 @@ def run_rank(args: argparse.Namespace) -> int:
             "the rankings.",
             file=sys.stderr,
         )
+    if identity.id == "aib" and status_counts.get("incomplete", 0):
+        print("WARNING: Incomplete AIB evaluations have no overlap rank. See the CSV 'reason' column.",
+              file=sys.stderr)
 
     return 0
 
@@ -369,6 +391,17 @@ def main(argv=None) -> int:
 
     if args.command == "inspect":
         return run_inspect(args)
+
+    if args.command == "rama":
+        from ncaa_site_rec.io.ramachandran import export_ramachandran
+
+        try:
+            metadata = export_ramachandran(args.pdb, args.output, model=args.model,
+                                          zoom=tuple(args.zoom) if args.zoom is not None else None, png=args.png)
+        except (OSError, ValueError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(f"Plotted {metadata['n_plotted']} of {metadata['n_residues']} residues. Output prefix: {args.output}")
+        return 0
 
     parser.error("Unknown command")
     return 2

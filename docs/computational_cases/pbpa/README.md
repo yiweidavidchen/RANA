@@ -1,12 +1,11 @@
 # M7 pBpA: 1L63 application and 7RSA smoke test
 
-Three production CLI runs completed on 2026-11-01, without a cutoff or
-favorable fraction. 1L63 coarse/fine each scored all 162 chain-A sites; 7RSA
-coarse scored all 124. All had zero failed/skipped sites, empty diagnostics,
-and 48/384/48 actually scored conformers per site, respectively. Continuous
-statistics, steric rank and RSA rank are available; fraction and its rank are
-empty. `not_classified` / `not_configured` mean complete scoring without a
-classification policy, not a geometric tier.
+The 2026-11-01 screens scored all 162 chain-A sites of 1L63 at coarse and
+fine resolution, with 48 and 384 states per site. The 7RSA coarse screen
+scored all 124 sites with 48 states each. There were no failed or skipped
+sites. These commands used no cutoff or favorable fraction. Their outputs
+report overlap statistics and steric and RSA ranks, with blank low-clash
+fractions and `not_classified` / `not_configured` classification labels.
 
 ## Results and geometry
 

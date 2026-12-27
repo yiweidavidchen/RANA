@@ -1,0 +1,2 @@
+# Formal and research replay tests run from a complete Git source checkout.
+prune tests

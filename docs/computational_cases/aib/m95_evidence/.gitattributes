@@ -1,0 +1,5 @@
+manifest.json -text
+figure-refinement.json -text
+*.csv -text whitespace=cr-at-eol
+*.svg -text whitespace=cr-at-eol,-blank-at-eol
+*.png -text

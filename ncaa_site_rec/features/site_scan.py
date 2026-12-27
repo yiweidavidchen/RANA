@@ -214,6 +214,11 @@ def scan_sites(
 
         validate_abu_classification(low_clash_threshold, None)
         return _scan_abu(atom_df, chain, sampling, candidate_residues)
+    if identity.id == "aib":
+        from .aib_scoring import scan_aib_sites, validate_aib_options
+
+        validate_aib_options(sampling, low_clash_threshold, None)
+        return scan_aib_sites(atom_df, chain, seed, candidate_residues)
     if low_clash_threshold is not None and (not np.isfinite(low_clash_threshold) or low_clash_threshold < 0):
         raise ValueError("low_clash_threshold must be finite and nonnegative")
     if sampling not in {None, "coarse", "fine"}:
