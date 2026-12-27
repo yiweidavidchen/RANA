@@ -207,7 +207,7 @@ def test_hand_calculated_overlap_excludes_only_target_bonded_pairs():
     pd.testing.assert_frame_equal(atoms, snapshot)
 
 
-def test_site_evaluation_remains_internal_and_is_transform_and_seed_invariant():
+def test_research_site_evaluation_is_transform_and_seed_invariant():
     atoms = pd.DataFrame([atom(name, point) for name, point in anchor_points().items()]
                          + [atom("O", [-1, -1, 1], chain="B")])
     original = evaluate_aib_site(atoms, "A", 10, "B", seed=1)
@@ -221,8 +221,7 @@ def test_site_evaluation_remains_internal_and_is_transform_and_seed_invariant():
     assert original.placement.conformer_id == moved.placement.conformer_id == AIB_STATE_ID
     assert original.sterics.overlap_a2 > 0
     assert moved.sterics.overlap_a2 == pytest.approx(original.sterics.overlap_a2, abs=1e-12)
-    with pytest.raises(ValueError, match="RANA currently supports"):
-        resolve_ncaa("aib")
+    assert resolve_ncaa("aib") == AIB_CHEMISTRY.source.identity
 
 
 @pytest.mark.parametrize("damage,status,message", [

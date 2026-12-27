@@ -62,8 +62,7 @@ def test_aib_and_aba_have_distinct_chemical_contracts():
     molecule = load_aib_template()
     assert Chem.FindMolChiralCenters(molecule, includeUnassigned=True) == []
     assert Chem.MolToInchiKey(molecule) == aib.source.inchikey
-    with pytest.raises(ValueError, match="RANA currently supports"):
-        resolve_ncaa("aib")
+    assert resolve_ncaa("AiB") == aib.source.identity
 
 
 def test_aib_uses_pinned_ideal_coordinates():

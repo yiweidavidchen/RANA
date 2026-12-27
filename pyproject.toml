@@ -33,6 +33,8 @@ ncaa_site_rec = [
     "data/ncaa/PBF_NOTICE.md",
     "data/ncaa/ABA.cif",
     "data/ncaa/ABA_NOTICE.md",
+    "data/ncaa/AIB.cif",
+    "data/ncaa/AIB_NOTICE.md",
 ]
 
 [tool.pytest.ini_options]

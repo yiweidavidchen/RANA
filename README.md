@@ -20,6 +20,7 @@ of how the substitutions are introduced experimentally.
 | **pAzF** (p-azido-L-phenylalanine) | [`4II`](https://www.rcsb.org/ligand/4II) | Phenyl ring with a para azide | 12 |
 | **pBpA** (p-benzoyl-L-phenylalanine) | [`PBF`](https://www.rcsb.org/ligand/PBF) | Benzophenone group | 48 unique states in `coarse` (default), 384 in `fine` |
 | **Abu** (L-alpha-aminobutyric acid) | [`ABA`](ncaa_site_rec/data/ncaa/ABA_NOTICE.md) | Ethyl side chain | 12 in `coarse`, 36 in `fine` (default), 360 in `reference` |
+| **Experimental AIB** (alpha-aminoisobutyric acid) | [`AIB`](ncaa_site_rec/data/ncaa/AIB_NOTICE.md) | Two methyl groups on Cα | One fixed heavy-atom state |
 
 pBpA uses a bundled, pinned PBF template. Its versioned grid retains the coarse
 conformations unchanged in the fine set, and both sets use the same χ1 sampling.
@@ -89,6 +90,7 @@ Screen chain A using the same input.
 rana rank --pdb data/raw/1L63.pdb --chain A --ncaa pazf --seed 42 --output data/processed/t4l_pazf_ranked.csv
 rana rank --pdb data/raw/1L63.pdb --chain A --ncaa pbpa --sampling coarse --output data/processed/t4l_pbpa_coarse.csv
 rana rank --pdb data/raw/1L63.pdb --chain A --ncaa abu --output data/processed/t4l_abu_fine.csv
+rana rank --pdb data/raw/1L63.pdb --chain A --ncaa aib --output data/processed/t4l_aib.csv
 ```
 
 For pBpA, set `--sampling fine` to use the larger grid. Abu accepts the
@@ -96,6 +98,15 @@ aliases `abu` and `ABA` case-insensitively. Its deterministic χ1 grid uses
 30°, 10°, or 1° spacing for `coarse`, `fine`, or `reference`, respectively.
 The seed leaves the grid unchanged. Reference provides higher-resolution
 geometric sampling.
+
+Experimental AIB uses one CA-centered rigid placement of both methyl groups.
+It is seed-independent and rejects sampling grids and classification options.
+Its CSV reports complete-site overlap ranks and diagnostic rows for failed
+or incomplete evaluations. [AIB screening and its limitations](docs/experimental_aib.md)
+
+The optional `rana rama` command exports observed peptide backbone angles
+from a PDB in a separate CSV and SVG, with a zoom panel and PNG available
+on request. [Backbone visualization input and output](docs/ramachandran.md)
 
 To add functional-distance annotations, pass chain-qualified IDs such as
 `--functional-residues A:11,A:20` to add minimum Cα distances. The IDs are

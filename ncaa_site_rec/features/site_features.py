@@ -157,6 +157,10 @@ def build_ranked_table(
                                        0.5 if favorable_fraction is None else favorable_fraction)
     if identity.id == "abu":
         validate_abu_classification(low_clash_threshold, favorable_fraction)
+    elif identity.id == "aib":
+        from .aib_scoring import validate_aib_options
+
+        validate_aib_options(sampling, low_clash_threshold, favorable_fraction)
 
     def scanner(atoms, **kwargs):
         return scan_sites(atoms, ncaa=identity.id, sampling=sampling, **kwargs)

@@ -91,6 +91,56 @@ def _add_abu_metadata(metadata: dict, result: pd.DataFrame, sampling: str | None
     }
 
 
+def _add_aib_metadata(metadata: dict, result: pd.DataFrame) -> None:
+    """Record the experimental fixed-state chemistry, placement and overlap policies."""
+    from dataclasses import asdict
+
+    from ncaa_site_rec.features.aib import AIB_CHEMISTRY, load_aib_template
+    from ncaa_site_rec.features.aib_geometry import (
+        AIB_STATE_ID, ANCHOR_SEPARATION_A, MIN_ANCHOR_SINE, PLACEMENT_ROUNDOFF_A,
+    )
+    from ncaa_site_rec.features.aib_scoring import aib_topology_policy
+    from ncaa_site_rec.features.chemistry import atom_names
+
+    template = load_aib_template()
+    exclusions, internal = aib_topology_policy(template)
+    ideal = template.GetConformer().GetPositions().astype("<f8")
+    metadata["configuration"]["experimental"] = True
+    metadata["template"] = {
+        **asdict(AIB_CHEMISTRY), "ccd": "AIB",
+        "representation": "neutral free-amino-acid CCD ideal coordinates",
+        "atom_name_to_index": atom_names(template),
+        "coordinate_sha256": hashlib.sha256(ideal.tobytes()).hexdigest(),
+    }
+    metadata["sampling"] = {
+        "method": "single_fixed_heavy_atom_state", "policy_version": "aib-fixed-state-v1",
+        "expected_count": 1, "seed_used": False, "torsion_definitions": [],
+        "conformer_order": [{"id": AIB_STATE_ID, "angles_deg": {}}],
+        "n_conformers_scored_observed": sorted(int(x) for x in result["n_conformers_scored"].unique()),
+    }
+    metadata["placement"] = {
+        "method": "proper CA-centered rigid frame", "anchors": list(AIB_CHEMISTRY.anchors),
+        "anchor_separation_tolerance_a": ANCHOR_SEPARATION_A, "minimum_anchor_sine": MIN_ANCHOR_SINE,
+        "placement_roundoff_a": PLACEMENT_ROUNDOFF_A,
+    }
+    metadata["scoring"] = {
+        "policy": "aib-heavy-atom-overlap-v1", "units": "angstrom squared",
+        "formula": "sum(max(0, radius_i + radius_j - distance_ij)**2)",
+        "radii_angstrom": {"C": 1.70, "N": 1.55, "O": 1.52, "S": 1.80},
+        "scored_atoms": list(AIB_CHEMISTRY.sidechain_heavy),
+        "environment": "first PDB model; standard protein residues across supplied chains; exclude H and D",
+        "target_environment_atoms": ["N", "C", "O", "OXT"],
+        "pair_exclusions": exclusions, "eligible_internal_pairs": internal,
+        "ranking": "complete sites only; ascending minimum; exact ties share minimum rank",
+    }
+    metadata["limitations"] = [
+        "AIB screening is experimental and evaluates one fixed heavy-atom geometry.",
+        "Geometric constructibility and overlap are model outputs under fixed coordinates.",
+        "The model does not measure reconstruction accuracy or empirical backbone preferences.",
+        "No inference about folding, stability, or translational incorporation.",
+    ]
+
+
 def build_run_metadata(
     *,
     pdb_path: str | Path,
@@ -136,7 +186,7 @@ def build_run_metadata(
             "n_rotamers_observed": sorted(
                 int(x)
                 for x in result["n_rotamers"].dropna().unique()
-            ),
+            ) if identity.id != "aib" else [],
         },
         "results": {
             "n_residues": len(result),
@@ -165,6 +215,8 @@ def build_run_metadata(
         for path in sorted(package_root.rglob("*.py"))}
     if identity.id == "abu":
         _add_abu_metadata(metadata, result, sampling)
+    elif identity.id == "aib":
+        _add_aib_metadata(metadata, result)
     elif identity.id == "pbpa":
         from ncaa_site_rec.features.pbpa import sample_pbpa, POLICY_VERSION
         metadata["template"] = pbf_provenance()
@@ -186,7 +238,7 @@ def build_run_metadata(
     metadata["classification_policy"] = {"cutoff": low_clash_threshold, "favorable_fraction": favorable_fraction,
         "fraction_defined": low_clash_threshold is not None,
         "tiers_configured": low_clash_threshold is not None and favorable_fraction is not None}
-    if identity.id == "abu":
+    if identity.id in {"abu", "aib"}:
         metadata["classification_policy"]["status"] = "not_configured"
         metadata["results"]["classification_status_counts"] = result["classification_status"].value_counts().to_dict()
     return metadata
